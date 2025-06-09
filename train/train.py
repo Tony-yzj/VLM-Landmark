@@ -26,25 +26,12 @@ from swanlab.integration.transformers import SwanLabCallback
 # ------------------ 配置参数 ------------------
 DATASET_ROOT = "./dataset/face_train"
 BATCH_SIZE = 1  # 根据显存调整
-NUM_EPOCHS = 40
+NUM_EPOCHS = 5
 LEARNING_RATE = 1e-5
-MAX_LENGTH = 2048
+MAX_LENGTH = 1024
 WINDOW_SIZE = 14
 IMAGE_SIZE = 448  # 必须与Qwen-VL输入尺寸一致
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-model_name = "Qwen/Qwen2.5-VL-3B-Instruct"  # 使用Qwen2.5-VL-3B模型
-model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
-    model_name,
-    torch_dtype=torch.bfloat16,
-    device_map=device,
-    low_cpu_mem_usage=True,
-    # attn_implementation="flash_attention_2",  # 使用FlashAttention加速并减少显存
-    use_cache=False
-)  # 设置为评估模式以避免梯度计算
-model.enable_input_require_grads() 
-processor = AutoProcessor.from_pretrained(model_name, min_pixels=448*448, max_pixel=1344*1344, use_fast=True)
-tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=True)
 
 swanlab.init(
     experiment_name="qwen-vl-face-landmark",
@@ -104,6 +91,14 @@ def prepare_dataset(metadata_path):
             }]
         }
 
+        try:
+            img = Image.open(image_path).convert('RGB')
+            img.verify()  # 验证图像完整性
+        except Exception as e:
+            print(f"图像加载失败: {image_path}, 错误: {e}")
+            # 使用默认图像替代
+            img = Image.new('RGB', (448, 448), (255, 255, 255))
+        
         responce = "(" + str(landmarks[48][0]) + "," + str(landmarks[48][1]) + ")"
         print(responce)
         
@@ -121,7 +116,7 @@ def prepare_dataset(metadata_path):
                     "role": "user", 
                     "content": [
                     {"type": "text", "text": "This image contains human facial info, please detect the position of left angulus oris(corner of mouth) in the image, and give me the coordinates of it as the format \"(x,y)\"."},
-                    {"type": "image", "image": Image.open(image_path).convert('RGB')}]
+                    {"type": "image", "image": img}]
                 },
                 {
                     "role": "assistant",
@@ -144,9 +139,8 @@ class FaceDataset(Dataset):
         self.dataset = prepare_dataset(meta_path)
         assert len(self.dataset) > 0, "数据集不能为空，检查metadata.json或npy文件路径"
         self.processor = processor
-        self.tokenizer = processor.tokenizer
+        # self.tokenizer = tokenizer
         self.max_length = max_length
-        self.image_grid_thw = (18, 18)
         
         # # 数据增强管道
         # self.aug = A.Compose([
@@ -166,6 +160,47 @@ class FaceDataset(Dataset):
     def __len__(self):
         return len(self.dataset)
 
+    # def __getitem__(self, idx):
+    #     item = self.dataset[idx]
+        
+    #     # 加载原始图像
+    #     h, w = item['height'], item['width']
+        
+    #     full_conversation = item["conversations"]
+    #     input_messages = full_conversation[:-1]  # system + user
+    #     assistant_content = full_conversation[-1]["content"]  # 助手回答
+
+    #      # 处理对话
+    #     text = self.processor.apply_chat_template(
+    #         input_messages,
+    #         tokenize=False,
+    #         add_generation_prompt=True
+    #     )
+
+    #     image_inputs, __ = process_vision_info(input_messages)
+
+    #     # 处理图像和文本
+    #     inputs = self.processor(
+    #         text=[text],
+    #         images=image_inputs,
+    #         return_tensors="pt",
+    #         padding=False,  # 设置最大长度
+    #     )
+
+    #     response = self.tokenizer(
+    #         assistant_content,
+    #         add_special_tokens=False
+    #     )
+
+    #     return {
+    #         "input_ids": inputs.input_ids[0],
+    #         "attention_mask": inputs.attention_mask[0],
+    #         "pixel_values": inputs.pixel_values[0],
+    #         "image_grid_thw": inputs.image_grid_thw[0],
+    #         "response_input_ids": response["input_ids"],
+    #         "response_attention_mask": response["attention_mask"]
+    #     }
+    
     def __getitem__(self, idx):
         item = self.dataset[idx]
         
@@ -173,15 +208,11 @@ class FaceDataset(Dataset):
         img = np.array(Image.open(item['image']).convert('RGB'))
         h, w = item['height'], item['width']
         
-        full_conversation = item["conversations"]
-        input_messages = full_conversation[:-1]  # system + user
-        assistant_content = full_conversation[-1]["content"]  # 助手回答
-
          # 处理对话
         text = self.processor.apply_chat_template(
-            input_messages,
+            item["conversations"],
             tokenize=False,
-            add_generation_prompt=True
+            add_generation_prompt=False
         )
 
         image_inputs, __ = process_vision_info(item["conversations"])
@@ -196,18 +227,21 @@ class FaceDataset(Dataset):
             truncation=True
         )
 
-        response = self.tokenizer(
-            assistant_content,
-            add_special_tokens=False
-        )
+        # 准备标签
+        labels = self.processor(
+            text=[item["conversations"][2]["content"]],
+            return_tensors="pt",
+            padding="max_length",
+            max_length=self.max_length,
+            truncation=True
+        ).input_ids
 
         return {
-            "input_ids": inputs.input_ids[0],
-            "attention_mask": inputs.attention_mask[0],
-            "pixel_values": inputs.pixel_values[0],
-            "image_grid_thw": inputs.image_grid_thw[0],
-            "response_input_ids": response["input_ids"],
-            "response_attention_mask": response["attention_mask"]
+            "input_ids": inputs.input_ids.squeeze(),
+            "attention_mask": inputs.attention_mask.squeeze(),
+            "pixel_values": inputs.pixel_values.squeeze(),
+            "image_grid_thw": inputs.image_grid_thw.squeeze(),
+            "labels": labels.squeeze()
         }
 
 def face_landmark_collate_fn(batch): 
@@ -219,19 +253,19 @@ def face_landmark_collate_fn(batch):
         'image_grid_thw': torch.stack([item['image_grid_thw'] for item in batch])  # 传递网格参数
     }
 
-def process_func_batch(examples):
+# def process_func_batch(examples):
     batch = {k: [] for k in ["input_ids", "attention_mask", "labels", "pixel_values", "image_grid_thw"]}
     
-    for i in range(len(examples["input_ids"])):
+    for item in examples:
         # 获取输入序列（包含system提示）
-        input_ids = examples["input_ids"][i].tolist()
-        attn_mask = examples["attention_mask"][i].tolist()
-        pixel_vals = examples["pixel_values"][i]
-        grid_thw = examples["image_grid_thw"][i]
+        input_ids = item["input_ids"].tolist()
+        attn_mask = item["attention_mask"].tolist()
+        pixel_vals = item["pixel_values"]
+        grid_thw = item["image_grid_thw"]
         
         # 获取助手回答
-        resp_ids = examples["response_input_ids"][i]
-        resp_mask = examples["response_attention_mask"][i]
+        resp_ids = item["response_input_ids"]
+        resp_mask = item["response_attention_mask"]
         
         # 计算可用空间（保留EOS位置）
         remaining = MAX_LENGTH - len(input_ids) - 1
@@ -285,6 +319,19 @@ def train_model():
     assert torch.cuda.is_available(), "必须使用CUDA设备！"
     print(f"当前设备：{torch.cuda.get_device_name(0)}，显存：{torch.cuda.get_device_properties(0).total_memory/1e9:.1f}GB")
     
+    model_name = "Qwen/Qwen2.5-VL-3B-Instruct"  # 使用Qwen2.5-VL-3B模型
+    model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
+        model_name,
+        torch_dtype=torch.bfloat16,
+        device_map=device,
+        low_cpu_mem_usage=True,
+        # attn_implementation="flash_attention_2",  # 使用FlashAttention加速并减少显存
+        use_cache=False
+    )
+    model.enable_input_require_grads() 
+    processor = AutoProcessor.from_pretrained(model_name, use_fast=True)
+    tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=True)
+
     # 配置LoRA (参数高效微调)
     lora_config = LoraConfig(
         r=16,
@@ -295,6 +342,7 @@ def train_model():
         task_type=TaskType.CAUSAL_LM,
         inference_mode=False  # 训练时设置为False
     )
+
     model = get_peft_model(model, lora_config)
     model.config.use_cache = False
     model.print_trainable_parameters()
@@ -303,8 +351,6 @@ def train_model():
     for name, param in model.named_parameters():
         if param.requires_grad:
             print(f"可训练参数: {name}")
-
-    
     
     # 准备数据集
     train_dataset = FaceDataset(os.path.join(DATASET_ROOT, "train.json"), processor, MAX_LENGTH)
@@ -333,7 +379,7 @@ def train_model():
         model=model,
         args=training_args,
         train_dataset=train_dataset,
-        data_collator=process_func_batch,
+        data_collator=face_landmark_collate_fn,
         callbacks=[SwanLabCallback(  # 新增回调
             project="qwen-vl-face-landmark",
             experiment_name="v1.0",

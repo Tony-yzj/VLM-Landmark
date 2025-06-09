@@ -5,13 +5,13 @@ import torch
 
 # 初始化模型和处理器
 model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
-    "Qwen/Qwen2.5-VL-3B-Instruct",
-    # "model_output/face_landmark_model",
+    # "Qwen/Qwen2.5-VL-3B-Instruct",
+    "model_output/face_landmark_model",
     # "omlab/VLM-R1-Qwen2.5VL-3B-OVD-0321",
     torch_dtype=torch.bfloat16,
     device_map="auto"
 )
-processor = AutoProcessor.from_pretrained("Qwen/Qwen2.5-VL-7B-Instruct")
+processor = AutoProcessor.from_pretrained("Qwen/Qwen2.5-VL-3B-Instruct")
 # processor = AutoProcessor.from_pretrained(
 #     "omlab/VLM-R1-Qwen2.5VL-3B-OVD-0321")
 
@@ -75,7 +75,7 @@ json_str = match.group(0)
 try:
     import json
     landmarks_data = json.loads(json_str)
-    print("检测到", len(landmarks_data["faces"]), "张人脸")
+    # print("检测到", len(landmarks_data["faces"]), "张人脸")
 except Exception as e:
     print("解析失败:", e)
     exit(1)
@@ -84,17 +84,21 @@ except Exception as e:
 draw = ImageDraw.Draw(image)
 colors = ["red", "green", "blue"]  # 不同人脸使用不同颜色
 
-for i, face in enumerate(landmarks_data["faces"]):
-    color = colors[i % len(colors)]
+bbox = landmarks_data["bbox_2d"]
+color = colors[0]
+draw.rectangle(bbox, outline=color, width=3)
+
+# for i, face in enumerate(landmarks_data["faces"]):
+#     color = colors[i % len(colors)]
     
-    # 绘制人脸框
-    # bbox = face["bbox"]
-    # draw.rectangle(bbox, outline=color, width=3)
-    point = face["landmarks"]
-    # draw.rectangle(face["landmarks"], outline=color, width=3)
-    radius = 1  # 假设半径
-    xy = (point[0]-radius, point[1]-radius, point[0]+radius, point[1]+radius)
-    draw.ellipse(xy=xy, fill=color, outline=color)
+#     # 绘制人脸框
+#     # bbox = face["bbox"]
+#     # draw.rectangle(bbox, outline=color, width=3)
+#     point = face["landmarks"]
+#     # draw.rectangle(face["landmarks"], outline=color, width=3)
+#     radius = 1  # 假设半径
+#     xy = (point[0]-radius, point[1]-radius, point[0]+radius, point[1]+radius)
+#     draw.ellipse(xy=xy, fill=color, outline=color)
     
     # # 绘制特征点
     # for (x1,y1, x2, y2) in enumerate(face["landmarks"]):
