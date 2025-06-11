@@ -2,7 +2,7 @@ import os
 import json
 import re
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 import torch
 from torch.utils.data import Dataset
 from tqdm import tqdm
@@ -35,7 +35,7 @@ class FaceLandmarkEvaluator:
     
     def save_output(self, file_path):
         """将缓冲区的输出保存到文件"""
-        with open(file_path, "w") as f:
+        with open(file_path, "w", encoding="utf-8") as f:
             f.write("\n".join(self.output_buffer))
         self.log(f"输出已保存到 {file_path}")
         
@@ -69,7 +69,7 @@ class FaceLandmarkEvaluator:
                     
                     dataset.append({
                         "image": image,
-                        "true_landmarks": annotation["landmarks"][48],
+                        "true_landmarks": [annotation["landmarks"][48]],
                         "bbox": annotation["bbox"],
                         "conversations": conversations,
                         "image_path": item["image_path"]  # 保存路径用于错误分析
@@ -344,8 +344,11 @@ class FaceLandmarkEvaluator:
                 sample_result["output_text"] = output_text[0]
                 
                 # 解析关键点
-                pred_landmarks = self._parse_model_output(output_text, item["image_path"])
+                pred_landmarks = self._parse_model_output(output_text[0], item["image_path"])
                 sample_result["predicted_landmarks"] = pred_landmarks
+                
+                image = Image.open(item["image_path"])
+                draw = ImageDraw.Draw(image)
                 
                 if pred_landmarks is None:
                     # 无法解析任何关键点
@@ -355,7 +358,7 @@ class FaceLandmarkEvaluator:
                     nme = None
                 else:
                     # 检测输出中的关键点数量
-                    detected_count = pred_landmarks.size
+                    detected_count = len(pred_landmarks)
                     sample_result["detected_count"] = detected_count
                     
                     # 统计关键点数量准确性
@@ -385,6 +388,17 @@ class FaceLandmarkEvaluator:
                             item["true_landmarks"],
                             item["bbox"]
                         )
+
+                    for point in pred_landmarks:
+                        draw.ellipse(
+                            xy=(point[0]-2, point[1]-2, point[0]+2, point[1]+2),
+                            fill="red", outline="red"
+                        )
+                    # 保存绘制后的图像
+                    output_image_path = os.path.join(output_dir, "image/")
+                    os.makedirs(os.path.dirname(output_image_path), exist_ok=True)
+                    image.save(os.path.join(output_image_path, f"eval_{idx}.png"))
+                    # self.log(f"评估样本 {idx+1}/{len(self.eval_dataset)}: 成功检测 {detected_count} 个关键点")
                     
                     sample_result["nme"] = nme
                     

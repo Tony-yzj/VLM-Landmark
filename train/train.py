@@ -25,13 +25,16 @@ from swanlab.integration.transformers import SwanLabCallback
 
 # ------------------ 配置参数 ------------------
 DATASET_ROOT = "./dataset/face_train"
+model_name = "Qwen/Qwen2.5-VL-3B-Instruct"  # 使用Qwen2.5-VL-3B模型
 BATCH_SIZE = 1  # 根据显存调整
-NUM_EPOCHS = 5
+NUM_EPOCHS = 60
 LEARNING_RATE = 1e-5
 MAX_LENGTH = 1024
 WINDOW_SIZE = 14
 IMAGE_SIZE = 448  # 必须与Qwen-VL输入尺寸一致
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+processor = AutoProcessor.from_pretrained(model_name, use_fast=True)
+tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=True)
 
 swanlab.init(
     experiment_name="qwen-vl-face-landmark",
@@ -139,7 +142,7 @@ class FaceDataset(Dataset):
         self.dataset = prepare_dataset(meta_path)
         assert len(self.dataset) > 0, "数据集不能为空，检查metadata.json或npy文件路径"
         self.processor = processor
-        # self.tokenizer = tokenizer
+        self.tokenizer = tokenizer
         self.max_length = max_length
         
         # # 数据增强管道
@@ -160,88 +163,45 @@ class FaceDataset(Dataset):
     def __len__(self):
         return len(self.dataset)
 
-    # def __getitem__(self, idx):
-    #     item = self.dataset[idx]
-        
-    #     # 加载原始图像
-    #     h, w = item['height'], item['width']
-        
-    #     full_conversation = item["conversations"]
-    #     input_messages = full_conversation[:-1]  # system + user
-    #     assistant_content = full_conversation[-1]["content"]  # 助手回答
-
-    #      # 处理对话
-    #     text = self.processor.apply_chat_template(
-    #         input_messages,
-    #         tokenize=False,
-    #         add_generation_prompt=True
-    #     )
-
-    #     image_inputs, __ = process_vision_info(input_messages)
-
-    #     # 处理图像和文本
-    #     inputs = self.processor(
-    #         text=[text],
-    #         images=image_inputs,
-    #         return_tensors="pt",
-    #         padding=False,  # 设置最大长度
-    #     )
-
-    #     response = self.tokenizer(
-    #         assistant_content,
-    #         add_special_tokens=False
-    #     )
-
-    #     return {
-    #         "input_ids": inputs.input_ids[0],
-    #         "attention_mask": inputs.attention_mask[0],
-    #         "pixel_values": inputs.pixel_values[0],
-    #         "image_grid_thw": inputs.image_grid_thw[0],
-    #         "response_input_ids": response["input_ids"],
-    #         "response_attention_mask": response["attention_mask"]
-    #     }
-    
     def __getitem__(self, idx):
         item = self.dataset[idx]
         
         # 加载原始图像
-        img = np.array(Image.open(item['image']).convert('RGB'))
         h, w = item['height'], item['width']
         
+        full_conversation = item["conversations"]
+        input_messages = full_conversation[:-1]  # system + user
+        assistant_content = full_conversation[-1]["content"]  # 助手回答
+
          # 处理对话
         text = self.processor.apply_chat_template(
-            item["conversations"],
+            input_messages,
             tokenize=False,
-            add_generation_prompt=False
+            add_generation_prompt=True
         )
 
-        image_inputs, __ = process_vision_info(item["conversations"])
+        image_inputs, __ = process_vision_info(input_messages)
 
         # 处理图像和文本
         inputs = self.processor(
             text=[text],
             images=image_inputs,
             return_tensors="pt",
-            padding="max_length",  # 关键修改
-            max_length=self.max_length,  # 设置最大长度
-            truncation=True
+            padding=False,  # 设置最大长度
         )
 
-        # 准备标签
-        labels = self.processor(
-            text=[item["conversations"][2]["content"]],
-            return_tensors="pt",
-            padding="max_length",
-            max_length=self.max_length,
-            truncation=True
-        ).input_ids
+        response = self.tokenizer(
+            assistant_content,
+            add_special_tokens=False
+        )
 
         return {
             "input_ids": inputs.input_ids.squeeze(),
             "attention_mask": inputs.attention_mask.squeeze(),
             "pixel_values": inputs.pixel_values.squeeze(),
             "image_grid_thw": inputs.image_grid_thw.squeeze(),
-            "labels": labels.squeeze()
+            "response_input_ids": response["input_ids"],
+            "response_attention_mask": response["attention_mask"]
         }
 
 def face_landmark_collate_fn(batch): 
@@ -253,7 +213,7 @@ def face_landmark_collate_fn(batch):
         'image_grid_thw': torch.stack([item['image_grid_thw'] for item in batch])  # 传递网格参数
     }
 
-# def process_func_batch(examples):
+def process_func_batch(examples):
     batch = {k: [] for k in ["input_ids", "attention_mask", "labels", "pixel_values", "image_grid_thw"]}
     
     for item in examples:
@@ -319,7 +279,6 @@ def train_model():
     assert torch.cuda.is_available(), "必须使用CUDA设备！"
     print(f"当前设备：{torch.cuda.get_device_name(0)}，显存：{torch.cuda.get_device_properties(0).total_memory/1e9:.1f}GB")
     
-    model_name = "Qwen/Qwen2.5-VL-3B-Instruct"  # 使用Qwen2.5-VL-3B模型
     model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
         model_name,
         torch_dtype=torch.bfloat16,
@@ -329,8 +288,6 @@ def train_model():
         use_cache=False
     )
     model.enable_input_require_grads() 
-    processor = AutoProcessor.from_pretrained(model_name, use_fast=True)
-    tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=True)
 
     # 配置LoRA (参数高效微调)
     lora_config = LoraConfig(
@@ -379,7 +336,7 @@ def train_model():
         model=model,
         args=training_args,
         train_dataset=train_dataset,
-        data_collator=face_landmark_collate_fn,
+        data_collator=process_func_batch,
         callbacks=[SwanLabCallback(  # 新增回调
             project="qwen-vl-face-landmark",
             experiment_name="v1.0",
@@ -389,19 +346,6 @@ def train_model():
         )]
     )
 
-    # print("验证梯度计算...")
-    # sample = train_dataset[0]
-    # inputs = {
-    #     "input_ids": sample["input_ids"].unsqueeze(0).to(device),
-    #     "attention_mask": sample["attention_mask"].unsqueeze(0).to(device),
-    #     "pixel_values": sample["pixel_values"].unsqueeze(0).to(device),
-    #     "labels": sample["labels"].unsqueeze(0).to(device),
-    #     "image_grid_thw": sample["image_grid_thw"].unsqueeze(0).to(device)
-    # }
-    # outputs = model(**inputs)
-    # loss = outputs.loss
-    # loss.backward()
-    # print(f"梯度计算成功! 损失: {loss.item()}")
     # 开始训练
     trainer.train()
     

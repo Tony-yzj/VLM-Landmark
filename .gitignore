@@ -8,7 +8,7 @@
 *.dat
 *.jpg
 /model_output
-/model_simple
+/model
 /output
 /pca/output
 /render/__pycache__

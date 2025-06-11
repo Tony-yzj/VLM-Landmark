@@ -85,24 +85,24 @@ draw = ImageDraw.Draw(image)
 colors = ["red", "green", "blue"]  # 不同人脸使用不同颜色
 
 bbox = landmarks_data["bbox_2d"]
-color = colors[0]
-draw.rectangle(bbox, outline=color, width=3)
+# color = colors[0]
+# draw.rectangle(bbox, outline=color, width=3)
 
-# for i, face in enumerate(landmarks_data["faces"]):
-#     color = colors[i % len(colors)]
+for i, face in enumerate(landmarks_data["faces"]):
+    color = colors[i % len(colors)]
     
-#     # 绘制人脸框
-#     # bbox = face["bbox"]
-#     # draw.rectangle(bbox, outline=color, width=3)
-#     point = face["landmarks"]
-#     # draw.rectangle(face["landmarks"], outline=color, width=3)
-#     radius = 1  # 假设半径
-#     xy = (point[0]-radius, point[1]-radius, point[0]+radius, point[1]+radius)
-#     draw.ellipse(xy=xy, fill=color, outline=color)
+    # 绘制人脸框
+    # bbox = face["bbox"]
+    # draw.rectangle(bbox, outline=color, width=3)
+    point = face["landmarks"]
+    # draw.rectangle(face["landmarks"], outline=color, width=3)
+    radius = 1  # 假设半径
+    xy = (point[0]-radius, point[1]-radius, point[0]+radius, point[1]+radius)
+    draw.ellipse(xy=xy, fill=color, outline=color)
     
-    # # 绘制特征点
-    # for (x1,y1, x2, y2) in enumerate(face["landmarks"]):
-    #     draw.rectangle(bbox, outline=color, width=3)
+    # 绘制特征点
+    for (x1,y1, x2, y2) in enumerate(face["landmarks"]):
+        draw.rectangle(bbox, outline=color, width=3)
         
 
 # 保存结果
