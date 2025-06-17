@@ -1,6 +1,7 @@
 import os
 import json
 import torch
+import pathlib
 import numpy as np
 from torch.utils.data import Dataset, DataLoader
 from torch.optim import AdamW
@@ -102,7 +103,7 @@ def prepare_dataset(metadata_path):
             # 使用默认图像替代
             img = Image.new('RGB', (448, 448), (255, 255, 255))
         
-        responce = "(" + str(landmarks[48][0]) + "," + str(landmarks[48][1]) + ")"
+        responce = "(" + str(landmarks[48][0]) + "," + str(landmarks[48][1]) + ")" + "," + "(" + str(landmarks[54][0]) + "," + str(landmarks[54][1]) + ")"
         print(responce)
         
         # 构建训练样本
@@ -118,7 +119,7 @@ def prepare_dataset(metadata_path):
                 {
                     "role": "user", 
                     "content": [
-                    {"type": "text", "text": "This image contains human facial info, please detect the position of left angulus oris(corner of mouth) in the image, and give me the coordinates of it as the format \"(x,y)\"."},
+                    {"type": "text", "text": "This image contains human facial info, please detect the position of left and right angulus oris(corner of mouth) in the image, and give me the coordinates of it as the format \"(x1,y1),(x2,y2)\"."},
                     {"type": "image", "image": img}]
                 },
                 {
@@ -285,7 +286,8 @@ def train_model():
         device_map=device,
         low_cpu_mem_usage=True,
         # attn_implementation="flash_attention_2",  # 使用FlashAttention加速并减少显存
-        use_cache=False
+        use_cache=False,
+        local_files_only=True,
     )
     model.enable_input_require_grads() 
 
@@ -314,7 +316,7 @@ def train_model():
     
     # 训练参数
     training_args = TrainingArguments(
-        output_dir="./model_output/output",
+        output_dir="./model/model_output/output",
         per_device_train_batch_size=BATCH_SIZE,
         gradient_accumulation_steps=4,
         learning_rate=LEARNING_RATE,
@@ -322,7 +324,7 @@ def train_model():
         dataloader_num_workers=2, 
         ddp_find_unused_parameters=False,
         gradient_checkpointing=True,
-        logging_dir='./model_output/logs',
+        logging_dir='./model/model_output/logs',
         logging_steps=10,
         save_steps=500,
         save_total_limit=2,
@@ -341,17 +343,19 @@ def train_model():
             project="qwen-vl-face-landmark",
             experiment_name="v1.0",
             settings=swanlab.Settings(
-                logdir="./model_output/swanlog",
+                logdir="./model/model_output/swanlog",
             )
         )]
     )
 
-    # 开始训练
-    trainer.train()
+    if list(pathlib.Path(training_args.output_dir).glob("checkpoint-*")):
+        trainer.train(resume_from_checkpoint=True)
+    else:
+        trainer.train()
     
     # 保存模型
-    model.save_pretrained("./model_output/face_landmark_model")
-    processor.save_pretrained("./model_output/face_landmark_model")
+    model.save_pretrained("./model/model_output/face_landmark_model")
+    processor.save_pretrained("./model/model_output/face_landmark_model")
     swanlab.finish() 
 
 if __name__ == "__main__":

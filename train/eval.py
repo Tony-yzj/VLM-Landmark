@@ -12,6 +12,8 @@ from scipy.spatial.distance import euclidean
 import sys
 from datetime import datetime
 
+model_path = "./model/model_output"
+
 class FaceLandmarkEvaluator:
     def __init__(self, model_path, eval_meta_path, device="cuda"):
         self.device = torch.device(device)
@@ -69,7 +71,7 @@ class FaceLandmarkEvaluator:
                     
                     dataset.append({
                         "image": image,
-                        "true_landmarks": [annotation["landmarks"][48]],
+                        "true_landmarks": [annotation["landmarks"][48], annotation["landmarks"][54]],  # 左右嘴角
                         "bbox": annotation["bbox"],
                         "conversations": conversations,
                         "image_path": item["image_path"]  # 保存路径用于错误分析
@@ -98,7 +100,8 @@ class FaceLandmarkEvaluator:
         parsing_strategies = [
             self._parse_json_output,
             self._parse_list_output,
-            self._parse_coordinate_output
+            self._parse_coordinate_output,
+            self._parse_any_number
         ]
         
         for strategy in parsing_strategies:
@@ -177,6 +180,27 @@ class FaceLandmarkEvaluator:
             except:
                 pass
         return None
+    
+    def _parse_any_number(self, text):
+         # 增强版正则表达式（支持整数、小数、负数、科学计数法）
+        number_pattern = r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?"
+        
+        # 执行正则匹配并验证数量
+        matches = re.findall(number_pattern, text)
+        
+        # 检查数字数量有效性
+        if len(matches) == 0 or len(matches) % 2 != 0:
+            return None
+        
+        # 类型转换和配对逻辑
+        try:
+            # 统一转换为float类型处理科学计数法和整数
+            numbers = [float(num) for num in matches]
+            
+            # 两两分组生成坐标对
+            return [[numbers[i], numbers[i+1]] for i in range(0, len(numbers), 2)]
+        except:
+            return None
 
     def _calculate_nme(self, pred_landmarks, true_landmarks, bbox):
         """
@@ -544,7 +568,6 @@ class FaceLandmarkEvaluator:
         self.log(f"  详细结果: {results['output_files']['detailed_results']}")
 
 if __name__ == "__main__":
-    model_path = "./model_output"
     # 创建唯一输出目录
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     output_dir = model_path + f"/eval/eval_{timestamp}"
