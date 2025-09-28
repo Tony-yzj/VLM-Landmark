@@ -1,111 +1,68 @@
 from transformers import Qwen2_5_VLForConditionalGeneration, AutoProcessor
-from PIL import Image, ImageDraw
 from qwen_vl_utils import process_vision_info
-import torch
+from PIL import Image, ImageDraw
+import torch, re, os
 
-# 初始化模型和处理器
+# 1. 加载模型与处理器 -------------------------------------------------------------
 model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
-    # "Qwen/Qwen2.5-VL-3B-Instruct",
-    "model_output/face_landmark_model",
-    # "omlab/VLM-R1-Qwen2.5VL-3B-OVD-0321",
+    "Qwen/Qwen2.5-VL-3B-Instruct",   # 换成你真实路径
+    # "D:/yzj/DeepSeek-R1/finetune/model/model_output/face_landmark_model",
     torch_dtype=torch.bfloat16,
     device_map="auto"
 )
 processor = AutoProcessor.from_pretrained("Qwen/Qwen2.5-VL-3B-Instruct")
-# processor = AutoProcessor.from_pretrained(
-#     "omlab/VLM-R1-Qwen2.5VL-3B-OVD-0321")
 
-prompt = """Please perform the following operations:
-1. Detect the facial landmark points of left angulus oris(corner of mouth) in the image
-2. Return the landmark coordinate data in JSON format, strictly following this structure, where the bbox should be as small as a point:
-{
-    "faces": [
-        {
-            "landmarks": [x,y,x,y]
-        }
-    ]
-}"""
+# 2. 构造提示词 -------------------------------------------------------------------
+system_prompt = ""
+user_prompt = (
+    f"You must ONLY detect the point coordinate of left mouth corner of the human face, and give me the exact coordinate with ONLY 2 INTEGERS"
+)
 
-# prompt = "This image contains human facial info, please detect the position of left angulus oris(corner of mouth) in the image, and give me the coordinates of it as the format \"(x,y)\"."
+# image_path = "./face-recognition/test.jpg"
+# image_path = "./face-recognition/3079176108_1.jpg"
+image_path = "./dataset/ibug/ibug/image_014_01.jpg"
+image = Image.open(image_path).convert("RGB")
 
-input_image = "./face-recognition/test.jpg"
+if image.width >= 1600 or image.height >= 1600:
+    image = image.resize((int(image.width/4), int(image.height/4)), Image.BILINEAR)
+elif image.width >= 800 or image.height >= 800:
+    image = image.resize((int(image.width/2), int(image.height/2)), Image.BILINEAR)
 
-# 处理图像和文本提示
-image = Image.open(input_image)
 messages = [
-    {"role": "system", "content": "you are a facial landmark detection specialist"},
+    {"role": "system", "content": system_prompt},
     {"role": "user", "content": [
-        {"type": "text", "text": prompt},
+        {"type": "text", "text": user_prompt},
         {"type": "image", "image": image}
     ]}
 ]
 
-image_inputs, __ = process_vision_info(messages)
+# 3. 多模态预处理 ------------------------------------------------------------------
+image_inputs, _ = process_vision_info(messages)
+text = processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+inputs = processor(text=[text], images=image_inputs, return_tensors="pt").to(model.device)
 
-# 处理多模态输入
-text = processor.apply_chat_template(
-    messages, 
-    tokenize=False, 
-    add_generation_prompt=True
-)
+# 4. 生成 -------------------------------------------------------------------------
+with torch.no_grad():
+    generated_ids = model.generate(**inputs, max_new_tokens=60)
+generated_ids_trimmed = [out_ids[len(in_ids):] for in_ids, out_ids in zip(inputs.input_ids, generated_ids)]
+raw_output = processor.batch_decode(generated_ids_trimmed, skip_special_tokens=True, clean_up_tokenization_spaces=False)[0]
 
-# 生成回复
-inputs = processor(text=[text], images=image_inputs, return_tensors="pt").to("cuda")
-generated_ids = model.generate(**inputs, max_new_tokens=4096)
-# response = processor.decode(output_ids[0], skip_special_tokens=True)
-generated_ids_trimmed = [
-    out_ids[len(in_ids) :] for in_ids, out_ids in zip(inputs.input_ids, generated_ids)
-]
-output_text = processor.batch_decode(
-    generated_ids_trimmed, skip_special_tokens=True, clean_up_tokenization_spaces=False
-)
-print(output_text[0])
-
-response = output_text[0]
-
-# 使用正则提取可能的最外层JSON对象
-import re
-match = re.search(r'\{.*\}', response, re.DOTALL)
+print("模型原始输出:")
+print(raw_output)
+# 5. 提取 (xxxx,yyyy) --------------------------------------------------------------
+match = re.search(r"\"point_2d\":\s*\[(\d+),\s*(\d+)]", raw_output.strip())
 if not match:
-    print("未找到有效的JSON数据")
-    exit(1)
-json_str = match.group(0)
+    raise RuntimeError(f"未能提取到 (xxxx,yyyy) 格式，模型原始输出：{raw_output}")
 
-# 解析JSON数据（此处需根据实际响应格式调整）
-try:
-    import json
-    landmarks_data = json.loads(json_str)
-    # print("检测到", len(landmarks_data["faces"]), "张人脸")
-except Exception as e:
-    print("解析失败:", e)
-    exit(1)
+x, y = int(match.group(1)), int(match.group(2))
+print(f"提取坐标: ({x:04d},{y:04d})")
 
-# 可视化标注
+# 6. 可视化 -----------------------------------------------------------------------
 draw = ImageDraw.Draw(image)
-colors = ["red", "green", "blue"]  # 不同人脸使用不同颜色
+r = 3
+draw.ellipse([x-r, y-r, x+r, y+r], fill="red", outline="red")
 
-bbox = landmarks_data["bbox_2d"]
-# color = colors[0]
-# draw.rectangle(bbox, outline=color, width=3)
-
-for i, face in enumerate(landmarks_data["faces"]):
-    color = colors[i % len(colors)]
-    
-    # 绘制人脸框
-    # bbox = face["bbox"]
-    # draw.rectangle(bbox, outline=color, width=3)
-    point = face["landmarks"]
-    # draw.rectangle(face["landmarks"], outline=color, width=3)
-    radius = 1  # 假设半径
-    xy = (point[0]-radius, point[1]-radius, point[0]+radius, point[1]+radius)
-    draw.ellipse(xy=xy, fill=color, outline=color)
-    
-    # 绘制特征点
-    for (x1,y1, x2, y2) in enumerate(face["landmarks"]):
-        draw.rectangle(bbox, outline=color, width=3)
-        
-
-# 保存结果
-output_path = "./face-recognition/output.png"
-image.save(output_path)
-print(f"结果已保存至：{output_path}")
+out_path = "./face-recognition/output.png"
+os.makedirs(os.path.dirname(out_path), exist_ok=True)
+image.save(out_path)
+print(f"结果已保存至：{out_path}")

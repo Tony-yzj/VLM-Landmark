@@ -11,11 +11,18 @@ from qwen_vl_utils import process_vision_info
 from scipy.spatial.distance import euclidean
 import sys
 from datetime import datetime
+from process_point import smart_resize, convert_to_qwen25vl_format, get_bounding_box
 
 model_path = "./model/model_output"
+# model_path = "./model/model_real"
+
+system_prompt = ""
+
+user_prompt = "You must ONLY detect the point coordinate of left mouth corner of the human face, and give me the exact coordinate with ONLY 2 INTEGERS"
+
 
 class FaceLandmarkEvaluator:
-    def __init__(self, model_path, eval_meta_path, device="cuda"):
+    def __init__(self, model_path, eval_meta_path, target, device="cuda"):
         self.device = torch.device(device)
         self.processor = AutoProcessor.from_pretrained(model_path)
         self.error_log = []  # 用于记录解析错误
@@ -25,7 +32,8 @@ class FaceLandmarkEvaluator:
             torch_dtype=torch.bfloat16,
             device_map=self.device
         )
-        self.eval_dataset = self._prepare_eval_dataset(eval_meta_path)
+        self.target = target
+        self.eval_dataset = self._prepare_eval_dataset(eval_meta_path)  
         
     def log(self, message, print_to_console=True):
         """记录消息到缓冲区，并可选择打印到控制台"""
@@ -52,27 +60,57 @@ class FaceLandmarkEvaluator:
             for item in tqdm(metadata, desc="加载数据集", leave=False):
                 try:
                     image = Image.open(item["image_path"]).convert('RGB')
-                    annotation = np.load(item["landmark_path"], allow_pickle=True).item()
+                    try:
+                        annotation = np.load(item["landmark_path"], allow_pickle=True).item()
+                    except Exception as e:
+                        annotation = item["annotation"]
                     
-                    # 构建对话上下文
+                    landmarks = annotation["landmarks"]
+                    # FIX IT: resize image if too large(>max prompt length)
+                    if item["width"] >= 1600 or item["height"] >= 1600:
+                        image = image.resize((int(item["width"]/4), int(item["height"]/4)), Image.BILINEAR)
+                        landmarks = [
+                            [int(x/4), int(y/4)] for x, y in landmarks
+                        ]
+                        item["width"] = int(item["width"] / 4)
+                        item["height"] = int(item["height"] / 4)
+                    elif item["width"] >= 800 or item["height"] >= 800:
+                        image = image.resize((int(item["width"]/2), int(item["height"]/2)), Image.BILINEAR)
+                        landmarks = [
+                            [int(x/2), int(y/2)] for x, y in landmarks
+                        ]
+                        item["width"] = int(item["width"] / 2)
+                        item["height"] = int(item["height"] / 2)
+                    
+                    annotation["landmarks"] = convert_to_qwen25vl_format(landmarks, item["height"], item["width"])
+                    new_height, new_width = smart_resize(item["height"], item["width"])
+
+                    # 在 _prepare_eval_dataset 中使用
                     conversations = [
                         {
                             "role": "system", 
-                            "content": "you are a facial landmark detection specialist"
+                            "content": system_prompt  # 使用完整的系统提示
                         },
                         {
                             "role": "user", 
                             "content": [
-                                {"type": "text", "text": "This image contains human facial info, please detect the position of left angulus oris(corner of mouth) in the image, and give me the coordinates of it as the format \"(x,y)\"."},
+                                {"type": "text", "text": user_prompt},
                                 {"type": "image", "image": image}
                             ]
                         }
                     ]
                     
+                    try:
+                        bbox = annotation["bbox"]
+                    except KeyError:
+                        bbox = get_bounding_box(annotation["landmarks"])
                     dataset.append({
                         "image": image,
-                        "true_landmarks": [annotation["landmarks"][48], annotation["landmarks"][54]],  # 左右嘴角
-                        "bbox": annotation["bbox"],
+                        "norm_factor": euclidean(annotation["landmarks"][36], annotation["landmarks"][45]),
+                        "true_landmarks": [annotation["landmarks"][i] for i in self.target],
+                        "bbox": bbox,
+                        "width":new_width,
+                        "height":new_height,
                         "conversations": conversations,
                         "image_path": item["image_path"]  # 保存路径用于错误分析
                     })
@@ -85,39 +123,72 @@ class FaceLandmarkEvaluator:
             self.log(f"加载评估数据集失败: {str(e)}")
             return []
 
+    # def _parse_model_output(self, output_text, image_path):
+    #     """
+    #     鲁棒地解析模型输出，提取关键点坐标
+        
+    #     参数:
+    #         output_text: 模型生成的文本输出
+    #         image_path: 图像路径（用于错误日志）
+            
+    #     返回:
+    #         list: 解析后的关键点列表 [[x1, y1], [x2, y2], ...] 或 None
+    #     """
+    #     # 尝试多种策略解析输出
+    #     parsing_strategies = [
+    #         self._parse_json_output,
+    #         self._parse_list_output,
+    #         self._parse_coordinate_output,
+    #         self._parse_any_number
+    #     ]
+        
+    #     for strategy in parsing_strategies:
+    #         try:
+    #             landmarks = strategy(output_text)
+    #             if landmarks:
+    #                 return landmarks
+    #         except Exception as e:
+    #             # 记录错误但继续尝试其他策略
+    #             continue
+        
+    #     # 所有策略都失败
+    #     self.error_log.append({
+    #         "image": image_path,
+    #         "output": output_text,
+    #         "error": "所有解析策略均失败"
+    #     })
+    #     return None
+
     def _parse_model_output(self, output_text, image_path):
         """
-        鲁棒地解析模型输出，提取关键点坐标
-        
-        参数:
-            output_text: 模型生成的文本输出
-            image_path: 图像路径（用于错误日志）
-            
-        返回:
-            list: 解析后的关键点列表 [[x1, y1], [x2, y2], ...] 或 None
+        解析模型输出，提取单个关键点坐标
         """
-        # 尝试多种策略解析输出
-        parsing_strategies = [
-            self._parse_json_output,
-            self._parse_list_output,
-            self._parse_coordinate_output,
-            self._parse_any_number
-        ]
-        
-        for strategy in parsing_strategies:
+        # 首先尝试匹配标准坐标格式 "(x,y)"
+        # match = re.search(r'\([\s]*(\d+)[\s]*,[\s]*(\d+)[\s]*\)', output_text)
+        match = re.search(r"\"point_2d\":\s*\[(\d+),\s*(\d+)]", output_text.strip())
+        if match:
             try:
-                landmarks = strategy(output_text)
-                if landmarks:
-                    return landmarks
-            except Exception as e:
-                # 记录错误但继续尝试其他策略
-                continue
+                x = int(match.group(1))
+                y = int(match.group(2))
+                return [[x, y]]
+            except:
+                pass
         
-        # 所有策略都失败
+        # 如果没有找到标准格式，尝试匹配数字对
+        matches = re.findall(r'\b(\d+)\b', output_text)
+        if len(matches) >= 2:
+            try:
+                x = int(matches[0])
+                y = int(matches[1])
+                return [[x, y]]
+            except:
+                pass
+        
+        # 记录错误
         self.error_log.append({
             "image": image_path,
             "output": output_text,
-            "error": "所有解析策略均失败"
+            "error": "无法解析坐标"
         })
         return None
 
@@ -202,7 +273,7 @@ class FaceLandmarkEvaluator:
         except:
             return None
 
-    def _calculate_nme(self, pred_landmarks, true_landmarks, bbox):
+    def _calculate_nme(self, pred_landmarks, true_landmarks, base):
         """
         计算归一化平均误差(Normalized Mean Error)
         
@@ -219,9 +290,10 @@ class FaceLandmarkEvaluator:
             return None
         
         # 计算归一化因子（边界框对角线长度）
-        bbox_width = bbox[2] - bbox[0]
-        bbox_height = bbox[3] - bbox[1]
-        norm_factor = max(1e-6, np.sqrt(bbox_width**2 + bbox_height**2))
+        # bbox_width = bbox[2] - bbox[0]
+        # bbox_height = bbox[3] - bbox[1]
+        # norm_factor = max(1e-6, np.sqrt(bbox_width**2 + bbox_height**2))
+        norm_factor = base
         
         # 计算所有关键点的平均欧氏距离
         total_error = 0.0
@@ -306,18 +378,19 @@ class FaceLandmarkEvaluator:
         complete_detection = 0
         partial_detection = 0
         no_detection = 0
-        count_stats = {"correct": 0, "over": 0, "under": 0}  # 关键点数量统计
+        count_stats = {"correct": 0, "over": 0, "under": 0, "zero": 0}  # 关键点数量统计
         
         # 详细结果记录
         detailed_results = []
         
         for idx, item in enumerate(tqdm(self.eval_dataset, desc="评估进度")):
+            
             sample_result = {
                 "image_path": item["image_path"],
                 "status": "pending",
                 "predicted_landmarks": None,
                 "true_landmarks": item["true_landmarks"],
-                "bbox": item["bbox"],
+                # "bbox": item["bbox"],
                 "nme": None,
                 "detected_count": 0,
                 "expected_count": len(item["true_landmarks"]),
@@ -328,9 +401,8 @@ class FaceLandmarkEvaluator:
             text = self.processor.apply_chat_template(
                 item["conversations"],
                 tokenize=False,
-                add_generation_prompt=False
+                add_generation_prompt=True
             )
-            img = np.array(item["image"])
             image_inputs, __ = process_vision_info(item["conversations"])
 
             try:
@@ -339,19 +411,13 @@ class FaceLandmarkEvaluator:
                     text=[text],
                     images=image_inputs,
                     return_tensors="pt",
-                    padding="max_length",
-                    max_length=1024,
-                    truncation=True
                 ).to(self.device)
                 
                 # 模型生成
                 with torch.no_grad():
                     outputs = self.model.generate(
-                        **inputs,
-                        max_new_tokens=max_new_tokens,
-                        temperature=temperature,
-                        do_sample=True,
-                        pad_token_id=self.processor.tokenizer.pad_token_id
+                    **inputs,
+                    max_new_tokens=60
                     )
                 
                 generated_ids_trimmed = [
@@ -372,13 +438,14 @@ class FaceLandmarkEvaluator:
                 sample_result["predicted_landmarks"] = pred_landmarks
                 
                 image = Image.open(item["image_path"])
+                image = image.resize((item["width"], item["height"]), Image.BILINEAR)
                 draw = ImageDraw.Draw(image)
                 
                 if pred_landmarks is None:
                     # 无法解析任何关键点
                     sample_result["status"] = "parse_failed"
                     sample_result["error"] = "无法解析关键点"
-                    no_detection += 1
+                    count_stats["zero"] += 1
                     nme = None
                 else:
                     # 检测输出中的关键点数量
@@ -397,26 +464,29 @@ class FaceLandmarkEvaluator:
                     if len(pred_landmarks) < len(item["true_landmarks"]):
                         # 部分关键点检测
                         sample_result["status"] = "partial"
-                        partial_detection += 1
                         nme = self._calculate_nme(
                             pred_landmarks,
                             item["true_landmarks"][:len(pred_landmarks)],
-                            item["bbox"]
+                            item["norm_factor"]
                         )
                     else:
                         # 完整关键点检测
                         sample_result["status"] = "complete"
-                        complete_detection += 1
                         nme = self._calculate_nme(
                             pred_landmarks,
                             item["true_landmarks"],
-                            item["bbox"]
+                            item["norm_factor"]
                         )
 
                     for point in pred_landmarks:
                         draw.ellipse(
                             xy=(point[0]-2, point[1]-2, point[0]+2, point[1]+2),
                             fill="red", outline="red"
+                        )
+                    for point in item["true_landmarks"]:
+                        draw.ellipse(
+                            xy=(point[0]-2, point[1]-2, point[0]+2, point[1]+2),
+                            fill="blue", outline="blue"
                         )
                     # 保存绘制后的图像
                     output_image_path = os.path.join(output_dir, "image/")
@@ -440,7 +510,6 @@ class FaceLandmarkEvaluator:
                     "error": error_msg
                 })
                 nme = None
-                no_detection += 1
             
             detailed_results.append(sample_result)
         
@@ -467,9 +536,10 @@ class FaceLandmarkEvaluator:
             "model_path": self.model.name_or_path,
             "num_samples": total_samples,
             "valid_nme_samples": valid_nme_samples,
-            "complete_detection_rate": complete_detection / total_samples if total_samples > 0 else 0,
-            "partial_detection_rate": partial_detection / total_samples if total_samples > 0 else 0,
-            "no_detection_rate": no_detection / total_samples if total_samples > 0 else 0,
+            "complete_detection_rate": count_stats["correct"] / total_samples if total_samples > 0 else 0,
+            "over_detection_rate": count_stats["over"] / total_samples if total_samples > 0 else 0,
+            "partial_detection_rate": count_stats["under"] / total_samples if total_samples > 0 else 0,
+            "no_detection_rate": count_stats["zero"] / total_samples if total_samples > 0 else 0,
             "mean_nme": np.mean(all_nme) if all_nme else float('nan'),
             "median_nme": np.median(all_nme) if all_nme else float('nan'),
             "success_rate": detection_success / total_samples if total_samples > 0 else 0,
@@ -477,7 +547,8 @@ class FaceLandmarkEvaluator:
             "detected_count_stats": {
                 "correct_count": count_stats["correct"] / total_samples if total_samples > 0 else 0,
                 "over_count": count_stats["over"] / total_samples if total_samples > 0 else 0,
-                "under_count": count_stats["under"] / total_samples if total_samples > 0 else 0
+                "under_count": count_stats["under"] / total_samples if total_samples > 0 else 0,
+                "zero_count": count_stats["zero"] / total_samples if total_samples > 0 else 0
             },
             "output_files": {
                 "log_file": log_file,
@@ -540,6 +611,7 @@ class FaceLandmarkEvaluator:
         
         self.log("\n检测完整性:")
         self.log(f"  完整检测: {results['complete_detection_rate']*100:.1f}%")
+        self.log(f"  过多检测: {results['over_detection_rate']*100:.1f}%")
         self.log(f"  部分检测: {results['partial_detection_rate']*100:.1f}%")
         self.log(f"  未检测:   {results['no_detection_rate']*100:.1f}%")
         
@@ -554,11 +626,11 @@ class FaceLandmarkEvaluator:
         self.log(f"  8-10%:  {dist['8-10%']*100:.1f}%")
         self.log(f"  >10%:   {dist['>10%']*100:.1f}%")
         
-        self.log("\n关键点数量准确性:")
-        counts = results['detected_count_stats']
-        self.log(f"  正确数量: {counts['correct_count']*100:.1f}%")
-        self.log(f"  过多:    {counts['over_count']*100:.1f}%")
-        self.log(f"  过少:    {counts['under_count']*100:.1f}%")
+        # self.log("\n关键点数量准确性:")
+        # counts = results['detected_count_stats']
+        # self.log(f"  正确数量: {counts['correct_count']*100:.1f}%")
+        # self.log(f"  过多:    {counts['over_count']*100:.1f}%")
+        # self.log(f"  过少:    {counts['under_count']*100:.1f}%")
         
         if results['output_files']['error_log']:
             self.log(f"\n遇到 {len(self.error_log)} 个错误，详细信息在 {results['output_files']['error_log']}")
@@ -567,14 +639,15 @@ class FaceLandmarkEvaluator:
         self.log(f"  完整日志: {results['output_files']['log_file']}")
         self.log(f"  详细结果: {results['output_files']['detailed_results']}")
 
-if __name__ == "__main__":
+def eval():
     # 创建唯一输出目录
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     output_dir = model_path + f"/eval/eval_{timestamp}"
     
     evaluator = FaceLandmarkEvaluator(
         model_path=model_path + "/face_landmark_model",
-        eval_meta_path="./face_eval/eval.json"
+        eval_meta_path="./face_eval/eval.json",
+        target=[48]
     )
     
     # 运行评估
@@ -587,3 +660,29 @@ if __name__ == "__main__":
     
     # 打印最终结果路径
     print(f"\n评估完成！所有结果保存在: {output_dir}")
+
+def real_eval():
+    # 创建唯一输出目录
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    output_dir = model_path + f"/real_eval/eval_{timestamp}"
+    
+    evaluator = FaceLandmarkEvaluator(
+        model_path=model_path + "/face_landmark_model",
+        eval_meta_path="./dataset/ibug/eval.json",
+        target=[48]
+    )
+    
+    # 运行评估
+    results = evaluator.evaluate(
+        temperature=0.1,
+        max_new_tokens=256,
+        save_errors=True,
+        output_dir=output_dir
+    )
+    
+    # 打印最终结果路径
+    print(f"\n评估完成！所有结果保存在: {output_dir}")
+
+if __name__ == "__main__":
+    # real_eval()
+    eval()

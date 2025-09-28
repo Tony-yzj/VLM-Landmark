@@ -23,12 +23,13 @@ from transformers import TrainingArguments, Trainer
 from peft import LoraConfig, get_peft_model, TaskType
 import swanlab
 from swanlab.integration.transformers import SwanLabCallback
+from process_point import convert_to_qwen25vl_format
 
 # ------------------ 配置参数 ------------------
-DATASET_ROOT = "./dataset/face_train"
+DATASET_ROOT = "./dataset/ibug"
 model_name = "Qwen/Qwen2.5-VL-3B-Instruct"  # 使用Qwen2.5-VL-3B模型
 BATCH_SIZE = 1  # 根据显存调整
-NUM_EPOCHS = 60
+NUM_EPOCHS = 10
 LEARNING_RATE = 1e-5
 MAX_LENGTH = 1024
 WINDOW_SIZE = 14
@@ -36,6 +37,17 @@ IMAGE_SIZE = 448  # 必须与Qwen-VL输入尺寸一致
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 processor = AutoProcessor.from_pretrained(model_name, use_fast=True)
 tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=True)
+
+# system_prompt = """
+# You are a facial landmark detection specialist. You must respond ONLY with coordinates in the exact format "x y" where x and y are integers.
+# Example of a valid response: 0123 0456
+# Example of an invalid response: The coordinate is 123, 456.
+# Do not include any additional text or explanation.
+# """
+system_prompt = ""
+user_prompt = (
+    "You must ONLY detect the point coordinate of left mouth corner of the human face, and give me the exact coordinate with ONLY 2 INTEGERS"
+)
 
 swanlab.init(
     experiment_name="qwen-vl-face-landmark",
@@ -75,23 +87,32 @@ def prepare_dataset(metadata_path):
             continue
             
         # 加载标注 (npy文件)
-        annotation_path = item["landmark_path"]
-        if not os.path.exists(annotation_path):
-            continue
+        try:
+            annotation_path = item["landmark_path"]
+            if not os.path.exists(annotation_path):
+                continue
+            annotation_data = np.load(annotation_path, allow_pickle=True).item()
+        except:
+            # 读取npy文件
+            try:
+                annotation_data = item["annotation"]
+            except:
+                print(f"未找到标注数据!")
+                exit(1)
             
-        # 读取npy文件
-        annotation_data = np.load(annotation_path, allow_pickle=True).item()
         bbox = annotation_data["bbox"]  # [x_min, y_min, x_max, y_max]
         landmarks = annotation_data["landmarks"]  # [[x1,y1], [x2,y2], ...]
         
         # 获取图像尺寸
         width = item["width"]
         height = item["height"]
+
         
+        new_landmarks = convert_to_qwen25vl_format(landmarks, height, width)
         # 构建标注JSON
         annotation_json = {
             "faces": [{
-                "landmarks": landmarks
+                "landmarks": new_landmarks
             }]
         }
 
@@ -103,9 +124,25 @@ def prepare_dataset(metadata_path):
             # 使用默认图像替代
             img = Image.new('RGB', (448, 448), (255, 255, 255))
         
-        responce = "(" + str(landmarks[48][0]) + "," + str(landmarks[48][1]) + ")" + "," + "(" + str(landmarks[54][0]) + "," + str(landmarks[54][1]) + ")"
-        print(responce)
+        # FIX IT: resize image if too large(>max prompt length)
+        if width >= 1600 or height >= 1600:
+            img = img.resize((int(width/4), int(height/4)), Image.BILINEAR)
+            new_landmarks = [
+                [int(x/4), int(y/4)] for x, y in new_landmarks
+            ]
+            width = int(width / 4)
+            height = int(height / 4)
+        elif width >= 800 or height >= 800:
+            img = img.resize((int(width/2), int(height/2)), Image.BILINEAR)
+            new_landmarks = [
+                [int(x/2), int(y/2)] for x, y in new_landmarks
+            ]
+            width = int(width / 2)
+            height = int(height / 2)
         
+        # responce = "(" + str(new_landmarks[48][0]) + "," + str(new_landmarks[48][1]) + ")" 
+        # responce = f"({new_landmarks[48][0]:04d},{new_landmarks[48][1]:04d})"
+        responce = f"```json\n[\n\t{{\"point_2d\": [{new_landmarks[48][0]},{new_landmarks[48][1]}], \"label\": \"left mouth corner of the human face\"}}\n]\n```"
         # 构建训练样本
         sample = {
             "image": image_path,
@@ -115,11 +152,11 @@ def prepare_dataset(metadata_path):
             "conversations": [
                 {
                     "role": "system", 
-                    "content": "you are a facial landmark detection specialist"},
+                    "content": system_prompt},
                 {
                     "role": "user", 
                     "content": [
-                    {"type": "text", "text": "This image contains human facial info, please detect the position of left and right angulus oris(corner of mouth) in the image, and give me the coordinates of it as the format \"(x1,y1),(x2,y2)\"."},
+                    {"type": "text", "text":  user_prompt},
                     {"type": "image", "image": img}]
                 },
                 {
@@ -205,15 +242,6 @@ class FaceDataset(Dataset):
             "response_attention_mask": response["attention_mask"]
         }
 
-def face_landmark_collate_fn(batch): 
-    return {
-        'input_ids': torch.stack([item['input_ids'] for item in batch]),
-        'attention_mask': torch.stack([item['attention_mask'] for item in batch]),
-        'pixel_values': torch.stack([item['pixel_values'] for item in batch]),
-        'labels': torch.stack([item['labels'] for item in batch]),
-        'image_grid_thw': torch.stack([item['image_grid_thw'] for item in batch])  # 传递网格参数
-    }
-
 def process_func_batch(examples):
     batch = {k: [] for k in ["input_ids", "attention_mask", "labels", "pixel_values", "image_grid_thw"]}
     
@@ -258,6 +286,13 @@ def process_func_batch(examples):
             final_input_ids += [tokenizer.pad_token_id] * pad_len
             final_attn_mask += [0] * pad_len
             final_labels += [-100] * pad_len
+        elif pad_len < 0:
+            # 截断到最大长度
+            # final_input_ids = final_input_ids[:MAX_LENGTH]
+            # final_attn_mask = final_attn_mask[:MAX_LENGTH]
+            # final_labels = final_labels[:MAX_LENGTH]
+            print(f"样本 {item['idx']} 超过最大长度，跳过处理")
+            continue  # 如果超过最大长度则跳过该样本
         
         # 添加到批次
         batch["input_ids"].append(final_input_ids)
@@ -291,11 +326,29 @@ def train_model():
     )
     model.enable_input_require_grads() 
 
+    regex_modules = []
+    for i in range(28, 32):          # 后 4 层
+        regex_modules += [
+            f"visual.blocks.{i}.attn.qkv",
+            f"visual.blocks.{i}.attn.proj",
+            f"visual.blocks.{i}.mlp.gate_proj",
+            f"visual.blocks.{i}.mlp.up_proj",
+            f"visual.blocks.{i}.mlp.down_proj",
+        ]
+    # 可选：把 visual.merger 也拉进来
+    regex_modules += [
+        # "visual.merger.ln_q",
+        "visual.merger.mlp.0",
+        "visual.merger.mlp.2",
+    ]
+
+
     # 配置LoRA (参数高效微调)
     lora_config = LoraConfig(
         r=16,
         lora_alpha=32,
-        target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+        # target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+        target_modules=regex_modules,
         lora_dropout=0.05,
         bias="none",
         task_type=TaskType.CAUSAL_LM,
@@ -321,7 +374,7 @@ def train_model():
         gradient_accumulation_steps=4,
         learning_rate=LEARNING_RATE,
         num_train_epochs=NUM_EPOCHS,
-        dataloader_num_workers=2, 
+        dataloader_num_workers=0, 
         ddp_find_unused_parameters=False,
         gradient_checkpointing=True,
         logging_dir='./model/model_output/logs',
@@ -347,6 +400,13 @@ def train_model():
             )
         )]
     )
+    # trainer = Trainer(
+    #     model=model,
+    #     args=training_args,
+    #     train_dataset=train_dataset,
+    #     data_collator=process_func_batch,
+    #     callbacks=[]
+    # )
 
     if list(pathlib.Path(training_args.output_dir).glob("checkpoint-*")):
         trainer.train(resume_from_checkpoint=True)
@@ -356,7 +416,7 @@ def train_model():
     # 保存模型
     model.save_pretrained("./model/model_output/face_landmark_model")
     processor.save_pretrained("./model/model_output/face_landmark_model")
-    swanlab.finish() 
+    # swanlab.finish() 
 
 if __name__ == "__main__":
     train_model()
