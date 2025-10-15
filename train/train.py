@@ -23,7 +23,7 @@ from transformers import TrainingArguments, Trainer
 from peft import LoraConfig, get_peft_model, TaskType
 import swanlab
 from swanlab.integration.transformers import SwanLabCallback
-from process_point import convert_to_qwen25vl_format
+from process_point import convert_to_qwen25vl_format, square_crop, global2patch, get_bounding_box
 
 # ------------------ 配置参数 ------------------
 DATASET_ROOT = "./dataset/ibug"
@@ -46,7 +46,7 @@ tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=True)
 # """
 system_prompt = ""
 user_prompt = (
-    "You must ONLY detect the point coordinate of left mouth corner of the human face, and give me the exact coordinate with ONLY 2 INTEGERS"
+    "point to left mouth corner of the human face, output the coordinates in JSON format."
 )
 
 swanlab.init(
@@ -107,7 +107,44 @@ def prepare_dataset(metadata_path):
         width = item["width"]
         height = item["height"]
 
+        try:
+            img = Image.open(image_path).convert('RGB')
+            img.verify()  # 验证图像完整性
+        except Exception as e:
+            print(f"图像加载失败: {image_path}, 错误: {e}")
+            # 使用默认图像替代
+            img = Image.new('RGB', (448, 448), (255, 255, 255))
+
+        # 根据bounding box裁剪人脸区域
+        # 1. 先做正方形 crop（256×256）
+        bbox = get_bounding_box(landmarks)
+        patch, nx1, ny1, scale = square_crop(img, bbox, pad=0.25, out_size=256)
+
+        # 2. 把 68 点全局坐标映射到 patch 坐标
+        landmarks = global2patch(landmarks, nx1, ny1, scale)
+
+        # 3. 后面全用 patch 坐标 & patch 图
+        width = height = 256
+        img = patch
         
+        # FIX IT: resize image if too large(>max prompt length)
+        # if width >= 1600 or height >= 1600:
+        #     img = img.resize((int(width/4), int(height/4)), Image.BILINEAR)
+        #     new_landmarks = [
+        #         [int(x/4), int(y/4)] for x, y in new_landmarks
+        #     ]
+        #     width = int(width / 4)
+        #     height = int(height / 4)
+        #     bbox = [int(x/4) for x in bbox]
+        # elif width >= 800 or height >= 800:
+        #     img = img.resize((int(width/2), int(height/2)), Image.BILINEAR)
+        #     new_landmarks = [
+        #         [int(x/2), int(y/2)] for x, y in new_landmarks
+        #     ]
+        #     width = int(width / 2)
+        #     height = int(height / 2)
+        #     bbox = [int(x/2) for x in bbox]
+
         new_landmarks = convert_to_qwen25vl_format(landmarks, height, width)
         # 构建标注JSON
         annotation_json = {
@@ -116,33 +153,10 @@ def prepare_dataset(metadata_path):
             }]
         }
 
-        try:
-            img = Image.open(image_path).convert('RGB')
-            img.verify()  # 验证图像完整性
-        except Exception as e:
-            print(f"图像加载失败: {image_path}, 错误: {e}")
-            # 使用默认图像替代
-            img = Image.new('RGB', (448, 448), (255, 255, 255))
-        
-        # FIX IT: resize image if too large(>max prompt length)
-        if width >= 1600 or height >= 1600:
-            img = img.resize((int(width/4), int(height/4)), Image.BILINEAR)
-            new_landmarks = [
-                [int(x/4), int(y/4)] for x, y in new_landmarks
-            ]
-            width = int(width / 4)
-            height = int(height / 4)
-        elif width >= 800 or height >= 800:
-            img = img.resize((int(width/2), int(height/2)), Image.BILINEAR)
-            new_landmarks = [
-                [int(x/2), int(y/2)] for x, y in new_landmarks
-            ]
-            width = int(width / 2)
-            height = int(height / 2)
-        
         # responce = "(" + str(new_landmarks[48][0]) + "," + str(new_landmarks[48][1]) + ")" 
         # responce = f"({new_landmarks[48][0]:04d},{new_landmarks[48][1]:04d})"
         responce = f"```json\n[\n\t{{\"point_2d\": [{new_landmarks[48][0]},{new_landmarks[48][1]}], \"label\": \"left mouth corner of the human face\"}}\n]\n```"
+        # responce = f"```json\n[\n\t{{\"point_2d\": [{new_landmarks[48][0]},{new_landmarks[48][1]}], \"label\": \"mouth corners of the human face\"}},\n\t{{\"point_2d\": [{new_landmarks[54][0]},{new_landmarks[54][1]}], \"label\": \"mouth corners of the human face\"}}\n]\n```"
         # 构建训练样本
         sample = {
             "image": image_path,
@@ -327,7 +341,7 @@ def train_model():
     model.enable_input_require_grads() 
 
     regex_modules = []
-    for i in range(28, 32):          # 后 4 层
+    for i in range(24, 32):          # 后 4 层
         regex_modules += [
             f"visual.blocks.{i}.attn.qkv",
             f"visual.blocks.{i}.attn.proj",
@@ -381,6 +395,7 @@ def train_model():
         logging_steps=10,
         save_steps=500,
         save_total_limit=2,
+        warmup_ratio=0.03,
         bf16=True,
         remove_unused_columns=False,
         optim="adamw_torch"

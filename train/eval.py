@@ -11,15 +11,15 @@ from qwen_vl_utils import process_vision_info
 from scipy.spatial.distance import euclidean
 import sys
 from datetime import datetime
-from process_point import smart_resize, convert_to_qwen25vl_format, get_bounding_box
+from process_point import smart_resize, convert_to_qwen25vl_format, get_bounding_box, square_crop, global2patch, patch2global, qwen25vl_to_original_points
 
-model_path = "./model/model_output"
+model_path = "./model/model_output_weightedloss"
 # model_path = "./model/model_real"
 
 system_prompt = ""
 
-user_prompt = "You must ONLY detect the point coordinate of left mouth corner of the human face, and give me the exact coordinate with ONLY 2 INTEGERS"
-
+# user_prompt = "You must ONLY detect the point coordinate of left mouth corner of the human face, and give me the exact coordinate with ONLY 2 INTEGERS"
+user_prompt = "point to left mouth corner of the human face, output the coordinates in JSON format."
 
 class FaceLandmarkEvaluator:
     def __init__(self, model_path, eval_meta_path, target, device="cuda"):
@@ -66,24 +66,37 @@ class FaceLandmarkEvaluator:
                         annotation = item["annotation"]
                     
                     landmarks = annotation["landmarks"]
+                    # bbox = annotation["box"]
+
+                    # 根据bounding box裁剪人脸区域
+                    # 1. 先做正方形 crop（256×256）
+                    bbox = get_bounding_box(landmarks)
+                    patch, nx1, ny1, scale = square_crop(image, bbox, pad=0.25, out_size=256)
+
+                    # 2. 把 68 点全局坐标映射到 patch 坐标
+                    landmarks = global2patch(landmarks, nx1, ny1, scale)
+
+                    # 3. 后面全用 patch 坐标 & patch 图
+                    new_width = new_height = 256
+                    image = patch
                     # FIX IT: resize image if too large(>max prompt length)
-                    if item["width"] >= 1600 or item["height"] >= 1600:
-                        image = image.resize((int(item["width"]/4), int(item["height"]/4)), Image.BILINEAR)
-                        landmarks = [
-                            [int(x/4), int(y/4)] for x, y in landmarks
-                        ]
-                        item["width"] = int(item["width"] / 4)
-                        item["height"] = int(item["height"] / 4)
-                    elif item["width"] >= 800 or item["height"] >= 800:
-                        image = image.resize((int(item["width"]/2), int(item["height"]/2)), Image.BILINEAR)
-                        landmarks = [
-                            [int(x/2), int(y/2)] for x, y in landmarks
-                        ]
-                        item["width"] = int(item["width"] / 2)
-                        item["height"] = int(item["height"] / 2)
+                    # if item["width"] >= 1600 or item["height"] >= 1600:
+                    #     image = image.resize((int(item["width"]/4), int(item["height"]/4)), Image.BILINEAR)
+                    #     landmarks = [
+                    #         [int(x/4), int(y/4)] for x, y in landmarks
+                    #     ]
+                    #     item["width"] = int(item["width"] / 4)
+                    #     item["height"] = int(item["height"] / 4)
+                    # elif item["width"] >= 800 or item["height"] >= 800:
+                    #     image = image.resize((int(item["width"]/2), int(item["height"]/2)), Image.BILINEAR)
+                    #     landmarks = [
+                    #         [int(x/2), int(y/2)] for x, y in landmarks
+                    #     ]
+                    #     item["width"] = int(item["width"] / 2)
+                    #     item["height"] = int(item["height"] / 2)
                     
-                    annotation["landmarks"] = convert_to_qwen25vl_format(landmarks, item["height"], item["width"])
-                    new_height, new_width = smart_resize(item["height"], item["width"])
+                    annotation["landmarks"] = convert_to_qwen25vl_format(landmarks, new_width, new_height)
+                    new_height, new_width = smart_resize(new_width, new_height)
 
                     # 在 _prepare_eval_dataset 中使用
                     conversations = [
@@ -158,22 +171,64 @@ class FaceLandmarkEvaluator:
     #         "error": "所有解析策略均失败"
     #     })
     #     return None
+    def decode_json_points(self, text: str):
+        """Parse coordinate points from text format"""
+        try:
+            # 清理markdown标记
+            if "```json" in text:
+                text = text.split("```json")[1].split("```")[0]
+            
+            # 解析JSON
+            data = json.loads(text)
+            points = []
+            labels = []
 
+            for item in data:
+                if "point_2d" in item:
+                    x, y = item["point_2d"]
+                    points.append([x, y])
+                    
+                    # 获取label，如果没有则使用默认值
+                    label = item.get("label", f"point_{len(points)}")
+                    labels.append(label)
+            
+            if points == []:
+                landmarks = data.get("landmarks", [])
+                if landmarks:
+                    for landmark in landmarks:
+                        x = landmark.get("x")
+                        y = landmark.get("y")
+                        index = landmark.get("index")
+                        if x is not None and y is not None and index is not None:
+                            points.append([x, y])
+                            labels.append(f"point_{index}")
+            
+            return points, labels
+            
+        except Exception as e:
+            print(f"Error: {e}")
+            return [], []
+    
     def _parse_model_output(self, output_text, image_path):
         """
         解析模型输出，提取单个关键点坐标
         """
         # 首先尝试匹配标准坐标格式 "(x,y)"
         # match = re.search(r'\([\s]*(\d+)[\s]*,[\s]*(\d+)[\s]*\)', output_text)
-        match = re.search(r"\"point_2d\":\s*\[(\d+),\s*(\d+)]", output_text.strip())
-        if match:
-            try:
-                x = int(match.group(1))
-                y = int(match.group(2))
-                return [[x, y]]
-            except:
-                pass
-        
+        # points, labels = self.decode_json_points(output_text)
+        # if points and len(points) >= 1:
+        #     return points
+        points = []
+        matches = re.findall(r"\"point_2d\":\s*\[(\d+),\s*(\d+)]", output_text.strip())
+        if matches:
+            for match in matches:
+                try:
+                    x = int(match[0])
+                    y = int(match[1])
+                    points.append([x, y])
+                except:
+                    pass
+            return points
         # 如果没有找到标准格式，尝试匹配数字对
         matches = re.findall(r'\b(\d+)\b', output_text)
         if len(matches) >= 2:
@@ -432,14 +487,18 @@ class FaceLandmarkEvaluator:
                 #     skip_special_tokens=True
                 # )
                 sample_result["output_text"] = output_text[0]
+
+                image = item["image"]
+                image = image.resize((item["width"], item["height"]), Image.BILINEAR)
+                draw = ImageDraw.Draw(image)
+                # _, nx1, ny1, scale = square_crop(image, item["bbox"], pad=0.25, out_size=256)
                 
                 # 解析关键点
                 pred_landmarks = self._parse_model_output(output_text[0], item["image_path"])
+                # pred_landmarks = qwen25vl_to_original_points(pred_landmarks, item["width"], item["height"])
+                # pred_landmarks = patch2global(pred_landmarks, nx1, ny1, scale)
                 sample_result["predicted_landmarks"] = pred_landmarks
                 
-                image = Image.open(item["image_path"])
-                image = image.resize((item["width"], item["height"]), Image.BILINEAR)
-                draw = ImageDraw.Draw(image)
                 
                 if pred_landmarks is None:
                     # 无法解析任何关键点
@@ -647,7 +706,7 @@ def eval():
     evaluator = FaceLandmarkEvaluator(
         model_path=model_path + "/face_landmark_model",
         eval_meta_path="./face_eval/eval.json",
-        target=[48]
+        target=[48, 54]
     )
     
     # 运行评估
@@ -684,5 +743,5 @@ def real_eval():
     print(f"\n评估完成！所有结果保存在: {output_dir}")
 
 if __name__ == "__main__":
-    # real_eval()
-    eval()
+    real_eval()
+    # eval()
