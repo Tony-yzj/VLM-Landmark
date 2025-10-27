@@ -3,6 +3,7 @@ import json
 import torch
 import pathlib
 import numpy as np
+import random
 from torch.utils.data import Dataset, DataLoader
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR
@@ -35,8 +36,8 @@ MAX_LENGTH = 1024
 WINDOW_SIZE = 14
 IMAGE_SIZE = 448  # 必须与Qwen-VL输入尺寸一致
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-processor = AutoProcessor.from_pretrained(model_name, use_fast=True)
-tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=True)
+processor = AutoProcessor.from_pretrained(model_name, use_fast=True, local_files_only=True)
+tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=True, local_files_only=True)
 
 # system_prompt = """
 # You are a facial landmark detection specialist. You must respond ONLY with coordinates in the exact format "x y" where x and y are integers.
@@ -48,6 +49,48 @@ system_prompt = ""
 user_prompt = (
     "point to left mouth corner of the human face, output the coordinates in JSON format."
 )
+
+# Dlib 68 特征点中语义最明确的关键点映射
+# 格式: {Dlib_Index: "Semantic_Label"}
+FACIAL_LANDMARKS_MAPPING = {
+    8: "Chin Tip",                    
+    17: "Left Eyebrow Inner End",      
+    21: "Left Eyebrow Outer End",      
+    22: "Right Eyebrow Inner End",     
+    26: "Right Eyebrow Outer End",     
+    27: "Top of Nose Bridge",          
+    33: "Nose Tip",                    
+    36: "Left Eye Outer Corner",       
+    39: "Left Eye Inner Corner",       
+    42: "Right Eye Inner Corner",      
+    45: "Right Eye Outer Corner",      
+    48: "Left Mouth Corner",           
+    51: "Upper Lip Center",            
+    54: "Right Mouth Corner",          
+    57: "Lower Lip Center",            
+}
+
+def generate_grounding_prompt_with_index():
+    """
+    随机选择一个语义明确的面部特征点，并生成对应的 Prompt 及其 Dlib 索引。
+    
+    Returns:
+        tuple: (prompt_string, dlib_index)
+    """
+    # 从字典的键（索引）中随机选择一个
+    dlib_index = random.choice(list(FACIAL_LANDMARKS_MAPPING.keys()))
+    
+    # 获取对应的语义名称
+    selected_landmark = FACIAL_LANDMARKS_MAPPING[dlib_index]
+    
+    # 通用 Prompt 模板
+    # 注意：Prompt 本身不包含 index，但函数返回它用于监督
+    prompt_template = (
+        f"Point to the **{selected_landmark}** of the human face, "
+        "and output the coordinates in JSON format."
+    )
+    
+    return prompt_template, dlib_index
 
 swanlab.init(
     experiment_name="qwen-vl-face-landmark",
@@ -145,18 +188,19 @@ def prepare_dataset(metadata_path):
         #     height = int(height / 2)
         #     bbox = [int(x/2) for x in bbox]
 
-        new_landmarks = convert_to_qwen25vl_format(landmarks, height, width)
+        # landmarks = convert_to_qwen25vl_format(landmarks, height, width)
         # 构建标注JSON
         annotation_json = {
             "faces": [{
-                "landmarks": new_landmarks
+                "landmarks": landmarks
             }]
         }
 
-        # responce = "(" + str(new_landmarks[48][0]) + "," + str(new_landmarks[48][1]) + ")" 
-        # responce = f"({new_landmarks[48][0]:04d},{new_landmarks[48][1]:04d})"
-        responce = f"```json\n[\n\t{{\"point_2d\": [{new_landmarks[48][0]},{new_landmarks[48][1]}], \"label\": \"left mouth corner of the human face\"}}\n]\n```"
-        # responce = f"```json\n[\n\t{{\"point_2d\": [{new_landmarks[48][0]},{new_landmarks[48][1]}], \"label\": \"mouth corners of the human face\"}},\n\t{{\"point_2d\": [{new_landmarks[54][0]},{new_landmarks[54][1]}], \"label\": \"mouth corners of the human face\"}}\n]\n```"
+        user_prompt, target_index = generate_grounding_prompt_with_index()
+        # responce = "(" + str(landmarks[48][0]) + "," + str(landmarks[48][1]) + ")" 
+        # responce = f"({landmarks[48][0]:04d},{landmarks[48][1]:04d})"
+        responce = f"```json\n[\n\t{{\"point_2d\": [{landmarks[target_index][0]},{landmarks[target_index][1]}], \"label\": \"left mouth corner of the human face\"}}\n]\n```"
+        # responce = f"```json\n[\n\t{{\"point_2d\": [{landmarks[48][0]},{landmarks[48][1]}], \"label\": \"mouth corners of the human face\"}},\n\t{{\"point_2d\": [{new_landmarks[54][0]},{new_landmarks[54][1]}], \"label\": \"mouth corners of the human face\"}}\n]\n```"
         # 构建训练样本
         sample = {
             "image": image_path,
@@ -341,7 +385,7 @@ def train_model():
     model.enable_input_require_grads() 
 
     regex_modules = []
-    for i in range(24, 32):          # 后 4 层
+    for i in range(0, 32):          # 后 4 层
         regex_modules += [
             f"visual.blocks.{i}.attn.qkv",
             f"visual.blocks.{i}.attn.proj",

@@ -1,4 +1,4 @@
-from transformers import Qwen2_5_VLForConditionalGeneration, AutoProcessor
+from transformers import Qwen3VLForConditionalGeneration, AutoProcessor
 from qwen_vl_utils import process_vision_info
 from PIL import Image, ImageDraw
 import torch, re, os, json
@@ -42,42 +42,61 @@ def decode_json_points(text: str):
         return [], []
 
 # 1. 加载模型与处理器 -------------------------------------------------------------
-model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
-    "Qwen/Qwen2.5-VL-3B-Instruct",   # 换成你真实路径
+model = Qwen3VLForConditionalGeneration.from_pretrained(
+    # "Qwen/Qwen2.5-VL-3B-Instruct",   # 换成你真实路径
+    "Qwen/Qwen3-VL-4B-Instruct",
     # "D:/yzj/DeepSeek-R1/finetune/model/model_output/face_landmark_model",
     torch_dtype=torch.bfloat16,
     device_map="auto"
 )
-processor = AutoProcessor.from_pretrained("Qwen/Qwen2.5-VL-3B-Instruct")
-
+# processor = AutoProcessor.from_pretrained("Qwen/Qwen2.5-VL-3B-Instruct")
+processor = AutoProcessor.from_pretrained("Qwen/Qwen3-VL-4B-Instruct")
 # 2. 构造提示词 -------------------------------------------------------------------
 system_prompt = ""
-user_prompt = (
-    f"""point to mouth corners of the human face, output the coordinates in JSON format."""
-)
+# user_prompt = (
+#     f"""point to mouth corners of the human face, output the coordinates in JSON format."""
+# )
 
-# image_path = "./face-recognition/test.jpg"
-image_path = "./face-recognition/3079176108_1.jpg"
+user_prompt = (
+        f"Point to the **Right Mouth Corner** of the human face. "
+        "You must reply **only** with the exact JSON format below, no extra keys, no explanation:\n"
+        '[{"point_2d": [x, y]}]'
+    )
+
+image_path = "./face-recognition/test.jpg"
+# image_path = "./face-recognition/3079176108_1.jpg"
 # image_path = "./dataset/ibug/ibug/image_014_01.jpg"
 image = Image.open(image_path).convert("RGB")
 
-if image.width >= 1600 or image.height >= 1600:
-    image = image.resize((int(image.width/4), int(image.height/4)), Image.BILINEAR)
-elif image.width >= 800 or image.height >= 800:
-    image = image.resize((int(image.width/2), int(image.height/2)), Image.BILINEAR)
+# if image.width >= 1600 or image.height >= 1600:
+#     image = image.resize((int(image.width/4), int(image.height/4)), Image.BILINEAR)
+# elif image.width >= 800 or image.height >= 800:
+#     image = image.resize((int(image.width/2), int(image.height/2)), Image.BILINEAR)
+
+print(f"image width: {image.width}")
+print(f"image height: {image.height}")
 
 messages = [
     {"role": "system", "content": system_prompt},
     {"role": "user", "content": [
         {"type": "text", "text": user_prompt},
-        {"type": "image", "image": image}
+        {"type": "image", "image": "https://qianwen-res.oss-cn-beijing.aliyuncs.com/Qwen-VL/assets/demo.jpeg"}
     ]}
 ]
 
 # 3. 多模态预处理 ------------------------------------------------------------------
-image_inputs, _ = process_vision_info(messages)
+image_inputs, _= process_vision_info(messages, image_patch_size=16, return_video_kwargs=False, return_video_metadata=False)
 text = processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-inputs = processor(text=[text], images=image_inputs, return_tensors="pt").to(model.device)
+inputs = processor(text=[text], images=image_inputs, return_tensors="pt", do_resize=False).to(model.device)
+# inputs = processor.apply_chat_template(
+#     messages,
+#     tokenize=True,
+#     add_generation_prompt=True,
+#     return_dict=True,
+#     return_tensors="pt"
+# )
+# inputs = inputs.to(model.device)
+
 
 # 4. 生成 -------------------------------------------------------------------------
 with torch.no_grad():

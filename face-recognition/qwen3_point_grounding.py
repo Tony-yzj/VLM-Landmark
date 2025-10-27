@@ -333,7 +333,7 @@ def inference_with_openai_api(img_url, prompt, min_pixels=64 * 32 * 32, max_pixe
         }
     ]
     completion = client.chat.completions.create(
-        model="qwen3-vl-235b-a22b-instruct",  # 可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/models
+        model="qwen3-vl-4b-instruct",  # 可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/models
         messages=messages,
     )
     return completion.choices[0].message.content

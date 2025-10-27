@@ -3,6 +3,7 @@ import json
 import re
 import numpy as np
 from PIL import Image, ImageDraw
+import random
 import torch
 from torch.utils.data import Dataset
 from tqdm import tqdm
@@ -13,13 +14,56 @@ import sys
 from datetime import datetime
 from process_point import smart_resize, convert_to_qwen25vl_format, get_bounding_box, square_crop, global2patch, patch2global, qwen25vl_to_original_points
 
-model_path = "./model/model_output_weightedloss"
+model_path = "./model/model_output"
 # model_path = "./model/model_real"
+model_name = "/grpo_face_landmark_model"
 
 system_prompt = ""
 
 # user_prompt = "You must ONLY detect the point coordinate of left mouth corner of the human face, and give me the exact coordinate with ONLY 2 INTEGERS"
 user_prompt = "point to left mouth corner of the human face, output the coordinates in JSON format."
+
+# Dlib 68 特征点中语义最明确的关键点映射
+# 格式: {Dlib_Index: "Semantic_Label"}
+FACIAL_LANDMARKS_MAPPING = {
+    8: "Chin Tip",                    
+    17: "Left Eyebrow Inner End",      
+    21: "Left Eyebrow Outer End",      
+    22: "Right Eyebrow Inner End",     
+    26: "Right Eyebrow Outer End",     
+    27: "Top of Nose Bridge",          
+    33: "Nose Tip",                    
+    36: "Left Eye Outer Corner",       
+    39: "Left Eye Inner Corner",       
+    42: "Right Eye Inner Corner",      
+    45: "Right Eye Outer Corner",      
+    48: "Left Mouth Corner",           
+    51: "Upper Lip Center",            
+    54: "Right Mouth Corner",          
+    57: "Lower Lip Center",            
+}
+
+def generate_grounding_prompt_with_index():
+    """
+    随机选择一个语义明确的面部特征点，并生成对应的 Prompt 及其 Dlib 索引。
+    
+    Returns:
+        tuple: (prompt_string, dlib_index)
+    """
+    # 从字典的键（索引）中随机选择一个
+    dlib_index = random.choice(list(FACIAL_LANDMARKS_MAPPING.keys()))
+    
+    # 获取对应的语义名称
+    selected_landmark = FACIAL_LANDMARKS_MAPPING[dlib_index]
+    
+    # 通用 Prompt 模板
+    # 注意：Prompt 本身不包含 index，但函数返回它用于监督
+    prompt_template = (
+        f"Point to the **{selected_landmark}** of the human face, "
+        "and output the coordinates in JSON format."
+    )
+    
+    return prompt_template, dlib_index
 
 class FaceLandmarkEvaluator:
     def __init__(self, model_path, eval_meta_path, target, device="cuda"):
@@ -97,6 +141,9 @@ class FaceLandmarkEvaluator:
                     
                     annotation["landmarks"] = convert_to_qwen25vl_format(landmarks, new_width, new_height)
                     new_height, new_width = smart_resize(new_width, new_height)
+
+                    user_prompt, target_index = generate_grounding_prompt_with_index()
+                    self.target = [target_index]  # 只监督一个点
 
                     # 在 _prepare_eval_dataset 中使用
                     conversations = [
@@ -704,7 +751,7 @@ def eval():
     output_dir = model_path + f"/eval/eval_{timestamp}"
     
     evaluator = FaceLandmarkEvaluator(
-        model_path=model_path + "/face_landmark_model",
+        model_path=model_path + model_name,
         eval_meta_path="./face_eval/eval.json",
         target=[48, 54]
     )
@@ -726,7 +773,7 @@ def real_eval():
     output_dir = model_path + f"/real_eval/eval_{timestamp}"
     
     evaluator = FaceLandmarkEvaluator(
-        model_path=model_path + "/face_landmark_model",
+        model_path=model_path + model_name,
         eval_meta_path="./dataset/ibug/eval.json",
         target=[48]
     )
