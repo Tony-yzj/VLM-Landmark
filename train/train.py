@@ -14,6 +14,7 @@ import albumentations as A
 from albumentations.pytorch import ToTensorV2
 from transformers import (
     Qwen2_5_VLForConditionalGeneration,
+    Qwen3VLForConditionalGeneration,
     AutoImageProcessor,
     AutoTokenizer,
     AutoProcessor,
@@ -29,12 +30,14 @@ from process_point import convert_to_qwen25vl_format, square_crop, global2patch,
 # ------------------ 配置参数 ------------------
 DATASET_ROOT = "./dataset/ibug"
 model_name = "Qwen/Qwen2.5-VL-3B-Instruct"  # 使用Qwen2.5-VL-3B模型
+# model_name = "Qwen/Qwen3-VL-4B-Instruct"  # 使用Qwen3-VL-4B模型
 BATCH_SIZE = 1  # 根据显存调整
 NUM_EPOCHS = 10
 LEARNING_RATE = 1e-5
 MAX_LENGTH = 1024
 WINDOW_SIZE = 14
 IMAGE_SIZE = 448  # 必须与Qwen-VL输入尺寸一致
+SAMPLES_PER_IMAGE = 4
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 processor = AutoProcessor.from_pretrained(model_name, use_fast=True, local_files_only=True)
 tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=True, local_files_only=True)
@@ -85,9 +88,15 @@ def generate_grounding_prompt_with_index():
     
     # 通用 Prompt 模板
     # 注意：Prompt 本身不包含 index，但函数返回它用于监督
+    # prompt_template = (
+    #     f"Point to the **{selected_landmark}** of the human face, "
+    #     "and output the coordinates in JSON format."
+    # )
     prompt_template = (
-        f"Point to the **{selected_landmark}** of the human face, "
-        "and output the coordinates in JSON format."
+        f"Point to the **{selected_landmark}** of the human face. "
+        "Use the viewer's perspective for 'left' and 'right'. "
+        "You must reply **only** with the exact JSON format below, no extra keys, no explanation:\n"
+        '```json\n[{"point_2d": [x, y]}]\n```'
     )
     
     return prompt_template, dlib_index
@@ -121,9 +130,11 @@ def prepare_dataset(metadata_path):
         metadata = json.load(f)
     
     dataset = []
+    cnt = 0
     
     # 遍历每个样本
     for item in metadata:
+        cnt += 1
         # 加载图像
         image_path = item["image_path"]
         if not os.path.exists(image_path):
@@ -169,26 +180,8 @@ def prepare_dataset(metadata_path):
         # 3. 后面全用 patch 坐标 & patch 图
         width = height = 256
         img = patch
-        
-        # FIX IT: resize image if too large(>max prompt length)
-        # if width >= 1600 or height >= 1600:
-        #     img = img.resize((int(width/4), int(height/4)), Image.BILINEAR)
-        #     new_landmarks = [
-        #         [int(x/4), int(y/4)] for x, y in new_landmarks
-        #     ]
-        #     width = int(width / 4)
-        #     height = int(height / 4)
-        #     bbox = [int(x/4) for x in bbox]
-        # elif width >= 800 or height >= 800:
-        #     img = img.resize((int(width/2), int(height/2)), Image.BILINEAR)
-        #     new_landmarks = [
-        #         [int(x/2), int(y/2)] for x, y in new_landmarks
-        #     ]
-        #     width = int(width / 2)
-        #     height = int(height / 2)
-        #     bbox = [int(x/2) for x in bbox]
 
-        # landmarks = convert_to_qwen25vl_format(landmarks, height, width)
+        landmarks = convert_to_qwen25vl_format(landmarks, height, width)
         # 构建标注JSON
         annotation_json = {
             "faces": [{
@@ -196,37 +189,40 @@ def prepare_dataset(metadata_path):
             }]
         }
 
-        user_prompt, target_index = generate_grounding_prompt_with_index()
-        # responce = "(" + str(landmarks[48][0]) + "," + str(landmarks[48][1]) + ")" 
-        # responce = f"({landmarks[48][0]:04d},{landmarks[48][1]:04d})"
-        responce = f"```json\n[\n\t{{\"point_2d\": [{landmarks[target_index][0]},{landmarks[target_index][1]}], \"label\": \"left mouth corner of the human face\"}}\n]\n```"
-        # responce = f"```json\n[\n\t{{\"point_2d\": [{landmarks[48][0]},{landmarks[48][1]}], \"label\": \"mouth corners of the human face\"}},\n\t{{\"point_2d\": [{new_landmarks[54][0]},{new_landmarks[54][1]}], \"label\": \"mouth corners of the human face\"}}\n]\n```"
-        # 构建训练样本
-        sample = {
-            "image": image_path,
-            "width": width,
-            "height": height,
-            "annotation": annotation_json,
-            "conversations": [
-                {
-                    "role": "system", 
-                    "content": system_prompt},
-                {
-                    "role": "user", 
-                    "content": [
-                    {"type": "text", "text":  user_prompt},
-                    {"type": "image", "image": img}]
-                },
-                {
-                    "role": "assistant",
-                    "content": responce
-                }
-            ]
-        }
-        
-        dataset.append(sample)
-    
-        # 添加空数据集检查
+        for _ in range(SAMPLES_PER_IMAGE):
+            user_prompt, target_index = generate_grounding_prompt_with_index()
+            # responce = f"```json\n[\n\t{{\"point_2d\": [{landmarks[target_index][0]},{landmarks[target_index][1]}], \"label\": \"left mouth corner of the human face\"}}\n]\n```"
+            responce = f"```json\n[\n\t{{\"point_2d\": [{landmarks[target_index][0]},{landmarks[target_index][1]}], \"label\": \"{FACIAL_LANDMARKS_MAPPING[target_index]}\"}}\n]\n```"
+            # responce = f"```json\n[\n\t{{\"point_2d\": [{landmarks[48][0]},{landmarks[48][1]}], \"label\": \"mouth corners of the human face\"}},\n\t{{\"point_2d\": [{new_landmarks[54][0]},{new_landmarks[54][1]}], \"label\": \"mouth corners of the human face\"}}\n]\n```"
+            # 构建训练样本
+            sample = {
+                "image": image_path,
+                "width": width,
+                "height": height,
+                "annotation": annotation_json,
+                "conversations": [
+                    {
+                        "role": "system", 
+                        "content": system_prompt},
+                    {
+                        "role": "user", 
+                        "content": [
+                        {"type": "text", "text":  user_prompt},
+                        {"type": "image", "image": img}]
+                    },
+                    {
+                        "role": "assistant",
+                        "content": responce
+                    }
+                ]
+            }
+            
+            dataset.append(sample)
+        if cnt > 1200:
+            break
+
+    random.shuffle(dataset)
+    # 添加空数据集检查
     if len(dataset) == 0:
         raise ValueError("数据集为空，请检查metadata.json和标注文件路径")
     
@@ -276,7 +272,7 @@ class FaceDataset(Dataset):
             add_generation_prompt=True
         )
 
-        image_inputs, __ = process_vision_info(input_messages)
+        image_inputs, __ = process_vision_info(input_messages) #, image_patch_size=16, return_video_kwargs=False, return_video_metadata=False)
 
         # 处理图像和文本
         inputs = self.processor(
@@ -379,43 +375,97 @@ def train_model():
         device_map=device,
         low_cpu_mem_usage=True,
         # attn_implementation="flash_attention_2",  # 使用FlashAttention加速并减少显存
-        use_cache=False,
+        use_cache=False, # qwen3 no!
         local_files_only=True,
     )
     model.enable_input_require_grads() 
 
-    regex_modules = []
-    for i in range(0, 32):          # 后 4 层
-        regex_modules += [
-            f"visual.blocks.{i}.attn.qkv",
-            f"visual.blocks.{i}.attn.proj",
-            f"visual.blocks.{i}.mlp.gate_proj",
-            f"visual.blocks.{i}.mlp.up_proj",
-            f"visual.blocks.{i}.mlp.down_proj",
-        ]
-    # 可选：把 visual.merger 也拉进来
-    regex_modules += [
-        # "visual.merger.ln_q",
-        "visual.merger.mlp.0",
-        "visual.merger.mlp.2",
+    # --- 步骤 1: 显式冻结视觉编码器（遵循 SegAgent 策略） ---
+    # 遍历所有参数，将视觉编码器（除 merger 外的 visual.*）全部设置为 requires_grad=False
+    for name, param in model.named_parameters():
+        # 冻结所有视觉块和 Patch Embedding
+        if name.startswith("visual") and not name.startswith("visual.merger"):
+             param.requires_grad = False
+
+    # 启用 LoRA 所需的输入梯度
+    model.enable_input_require_grads() 
+    
+    # --- 步骤 2: 配置 LoRA 目标为 LLM 和投影层 ---
+    
+    # LLM 核心 Transformer 层需要应用 LoRA
+    llm_target_modules = [
+        "q_proj", 
+        "k_proj", 
+        "v_proj", 
+        "o_proj", 
+        "gate_proj", 
+        "up_proj", 
+        "down_proj"
     ]
 
+    # 投影层（Vision-Language Connector）需要进行全参数微调
+    # 根据您提供的参数列表，这是视觉特征与 LLM 连接的关键部分。
+    projection_modules_to_save = [
+        "visual.merger.ln_q",      # Qwen-VL中 Vision Merger 的 LayerNorm
+        "visual.merger.mlp.0",     # 投影层 MLP 的第一个线性层
+        "visual.merger.mlp.2",     # 投影层 MLP 的第二个线性层
+    ]
 
     # 配置LoRA (参数高效微调)
     lora_config = LoraConfig(
         r=16,
         lora_alpha=32,
-        # target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
-        target_modules=regex_modules,
+        # target_modules 仅包含 LLM 核心层的 LoRA 目标
+        target_modules=llm_target_modules,
         lora_dropout=0.05,
         bias="none",
         task_type=TaskType.CAUSAL_LM,
-        inference_mode=False  # 训练时设置为False
+        inference_mode=False,  # 训练时设置为False
+        # 使用 modules_to_save 来指定投影层进行全参数微调 (非 LoRA)
+        modules_to_save=projection_modules_to_save 
     )
 
     model = get_peft_model(model, lora_config)
+
+    # 最终的参数配置确认
     model.config.use_cache = False
     model.print_trainable_parameters()
+
+    model.config.use_cache = False
+    model.print_trainable_parameters()
+
+    # regex_modules = []
+    # for i in range(0, 32):          # 后 4 层
+    #     regex_modules += [
+    #         f"visual.blocks.{i}.attn.qkv",
+    #         f"visual.blocks.{i}.attn.proj",
+    #         f"visual.blocks.{i}.mlp.gate_proj",
+    #         f"visual.blocks.{i}.mlp.up_proj",
+    #         f"visual.blocks.{i}.mlp.down_proj",
+    #     ]
+    # # 可选：把 visual.merger 也拉进来
+    # regex_modules += [
+    #     # "visual.merger.ln_q",
+    #     "visual.merger.mlp.0",
+    #     "visual.merger.mlp.2",
+    # ]
+
+
+    # # 配置LoRA (参数高效微调)
+    # lora_config = LoraConfig(
+    #     r=16,
+    #     lora_alpha=32,
+    #     # target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+    #     target_modules=regex_modules,
+    #     lora_dropout=0.05,
+    #     bias="none",
+    #     task_type=TaskType.CAUSAL_LM,
+    #     inference_mode=False  # 训练时设置为False
+    # )
+
+    # model = get_peft_model(model, lora_config)
+    # model.config.use_cache = False
+    # model.print_trainable_parameters()
 
     print("检查可训练参数:")
     for name, param in model.named_parameters():

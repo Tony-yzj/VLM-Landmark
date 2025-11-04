@@ -58,13 +58,14 @@ system_prompt = ""
 # )
 
 user_prompt = (
-        f"Point to the **Right Mouth Corner** of the human face. "
+        f"Point to the **Right Eye Inner Corner** of the human face. "
+        "Use the viewer's perspective for 'left' and 'right'. "
         "You must reply **only** with the exact JSON format below, no extra keys, no explanation:\n"
-        '[{"point_2d": [x, y]}]'
+        '```json\n[{"point_2d": [x, y]}]\n```'
     )
 
-image_path = "./face-recognition/test.jpg"
-# image_path = "./face-recognition/3079176108_1.jpg"
+# image_path = "./face-recognition/test.jpg"
+image_path = "./face-recognition/3079176108_1.jpg"
 # image_path = "./dataset/ibug/ibug/image_014_01.jpg"
 image = Image.open(image_path).convert("RGB")
 
@@ -80,7 +81,7 @@ messages = [
     {"role": "system", "content": system_prompt},
     {"role": "user", "content": [
         {"type": "text", "text": user_prompt},
-        {"type": "image", "image": "https://qianwen-res.oss-cn-beijing.aliyuncs.com/Qwen-VL/assets/demo.jpeg"}
+        {"type": "image", "image": image}
     ]}
 ]
 
@@ -119,8 +120,9 @@ if not points:
     raise RuntimeError(f"未能提取到坐标点，模型原始输出：{raw_output}")
 
 for (x, y), label in zip(points, labels):
+    x = int(x * 1.0 / 1000 * image.width)
+    y = int(y * 1.0 / 1000 * image.height)
     print(f"提取坐标 {label}: ({x:04d},{y:04d})")
-
     # 6. 可视化 -----------------------------------------------------------------------
     draw = ImageDraw.Draw(image)
     r = 3

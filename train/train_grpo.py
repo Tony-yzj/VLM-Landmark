@@ -19,27 +19,33 @@ from qwen_vl_utils import process_vision_info
 from process_point import convert_to_qwen25vl_format, square_crop, global2patch, get_bounding_box
 
 # ------------------ 配置参数 ------------------
-SFT_MODEL_PATH = "./model/model_output_randompts/face_landmark_model" # SFT 模型路径
+SFT_MODEL_PATH = "./model/model_output_randompts_better/face_landmark_model" # SFT 模型路径
 GRPO_OUTPUT_DIR = "./model/model_output/output"
 DATASET_ROOT = "./dataset/ibug"
 # model_name = "Qwen/Qwen3-VL-4B-Instruct" 
 model_name = "Qwen/Qwen2.5-VL-3B-Instruct"
-BATCH_SIZE = 4  # 根据显存调整
-NUM_EPOCHS = 10
-LEARNING_RATE = 1e-5
-MAX_LENGTH = 1024
+
+# ------------------ 超参数 --------------------
+BATCH_SIZE = 2  # 根据显存调整
+NUM_EPOCHS = 1
+LEARNING_RATE = 1e-6
+MAX_COMP_LENGTH = 256
+MAX_PROMPT_LENGTH = 512
+NUM_GENERATIONS = 2
+GRADIENT_ACCUMULATION_STEPS = 2
 WINDOW_SIZE = 14
 IMAGE_SIZE = 448  # 必须与Qwen-VL输入尺寸一致
+SAMPLES_PER_IMAGE = 4
+TEMPERATURE = 0.5
+BETA = 0.04
+# --------------------------------------------
+
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 set_seed(42)
 
 # processor = AutoProcessor.from_pretrained(model_name, padding_side="left")
-processor = AutoProcessor.from_pretrained(
-    model_name,
-    timeout=1000,
-    resume_download=True
-)
-tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=True)
+processor = AutoProcessor.from_pretrained(SFT_MODEL_PATH, use_fast=True, local_files_only=True, padding_side="left")
+# tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=True)
 
 system_prompt = ""
 
@@ -85,8 +91,10 @@ def generate_grounding_prompt_with_index():
     # )
 
     prompt_template = (
-        f"Point to the **{selected_landmark}** of the human face, "
-        "and output the coordinates in JSON format."
+        f"Point to the **{selected_landmark}** of the human face. "
+        "Use the viewer's perspective for 'left' and 'right'. "
+        "You must reply **only** with the exact JSON format below, no extra keys, no explanation:\n"
+        '```json\n[{"point_2d": [x, y]}]\n```'
     )
     
     return prompt_template, dlib_index
@@ -171,39 +179,41 @@ def prepare_dataset(metadata_path):
         width = height = 256
         img = patch
 
-        user_prompt, target_index = generate_grounding_prompt_with_index()
-        
-        conversation = [
-                {
-                    "role": "system", 
-                    "content": system_prompt},
-                {
-                    "role": "user", 
-                    "content": [
-                    {"type": "text", "text":  user_prompt},
-                    {"type": "image", "image": img}]
-                },
-            ]
-        
-        prompt = processor.apply_chat_template(conversation, add_generation_prompt=True)
-        responce = f"```json\n[\n\t{{\"point_2d\": [{landmarks[target_index][0]},{landmarks[target_index][1]}], \"label\": \"left mouth corner of the human face\"}}\n]\n```"
-        # responce = f"```json\n[\n\t{{\"point_2d\": [{new_landmarks[48][0]},{new_landmarks[48][1]}], \"label\": \"mouth corners of the human face\"}},\n\t{{\"point_2d\": [{new_landmarks[54][0]},{new_landmarks[54][1]}], \"label\": \"mouth corners of the human face\"}}\n]\n```"
-        # 构建训练样本
-        sample = {
-            "image": img,
-            "width": width,
-            "height": height,
-            "gt_landmarks": landmarks,
-            "target_index": target_index,
-            "solution": responce,
-            "prompt": prompt,
-        }
-        
-        dataset.append(sample)
+        for _ in range(SAMPLES_PER_IMAGE):
+            user_prompt, target_index = generate_grounding_prompt_with_index()
+            
+            conversation = [
+                    {
+                        "role": "system", 
+                        "content": system_prompt},
+                    {
+                        "role": "user", 
+                        "content": [
+                        {"type": "text", "text":  user_prompt},
+                        {"type": "image", "image": img}]
+                    },
+                ]
+            
+            prompt = processor.apply_chat_template(conversation, add_generation_prompt=True)
+            responce = f"```json\n[\n\t{{\"point_2d\": [{landmarks[target_index][0]},{landmarks[target_index][1]}]}}\n]\n```"
+            # responce = f"```json\n[\n\t{{\"point_2d\": [{new_landmarks[48][0]},{new_landmarks[48][1]}], \"label\": \"mouth corners of the human face\"}},\n\t{{\"point_2d\": [{new_landmarks[54][0]},{new_landmarks[54][1]}], \"label\": \"mouth corners of the human face\"}}\n]\n```"
+            # 构建训练样本
+            sample = {
+                "image": img,
+                "width": width,
+                "height": height,
+                "gt_landmarks": landmarks,
+                "target_index": target_index,
+                "solution": responce,
+                "prompt": prompt,
+            }
+            
+            dataset.append(sample)
     
         # 添加空数据集检查
     if len(dataset) == 0:
         raise ValueError("数据集为空，请检查metadata.json和标注文件路径")
+    random.shuffle(dataset)
     
     return dataset
 
@@ -255,7 +265,7 @@ def nme_reward(
             nme = calculate_nme(pred_point, gt_target_point, norm_factor=norm_factor)
 
             # 5. 奖励
-            alpha = 0.5
+            alpha = 2.5
             R_soft_exp = math.exp(-nme * alpha)
 
             if math.isnan(R_soft_exp) or math.isinf(R_soft_exp):
@@ -294,43 +304,74 @@ def train_model():
     # 1. 加载「带 value head」的 policy（LoRA 权重与你之前训的完全共享）
     model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
         SFT_MODEL_PATH,
-        torch_dtype=torch.bfloat16,
+        dtype=torch.bfloat16,
         device_map=device,
         low_cpu_mem_usage=True,
+        use_cache=False,
         # attn_implementation="flash_attention_2",  # 使用FlashAttention加速并减少显存
         local_files_only=True,
     )
-    # ref_model = create_reference_model(model)   # TRL 工具：共享 LoRA 权重，但停用 dropout
+    
+    # 遍历所有参数，将视觉编码器（除 merger 外的 visual.*）全部设置为 requires_grad=False
+    for name, param in model.named_parameters():
+        # 冻结所有视觉块和 Patch Embedding
+        if name.startswith("visual") and not name.startswith("visual.merger"):
+             param.requires_grad = False
+        else:
+            param.requires_grad = True
+
+    # 启用 LoRA 所需的输入梯度
     model.enable_input_require_grads() 
 
-    regex_modules = []
-    for i in range(0, 32):          # 后 4 层
-        regex_modules += [
-            f"visual.blocks.{i}.attn.qkv",
-            f"visual.blocks.{i}.attn.proj",
-            f"visual.blocks.{i}.mlp.gate_proj",
-            f"visual.blocks.{i}.mlp.up_proj",
-            f"visual.blocks.{i}.mlp.down_proj",
-        ]
-    # 可选：把 visual.merger 也拉进来
-    regex_modules += [
-        # "visual.merger.ln_q",
-        "visual.merger.mlp.0",
-        "visual.merger.mlp.2",
+    llm_target_modules = [ 
+        "q_proj", 
+        "k_proj", 
+        "v_proj", 
+        "o_proj", 
+        "gate_proj", 
+        "up_proj", 
+        "down_proj"
     ]
 
+    # 投影层（Vision-Language Connector）需要进行全参数微调
+    # 根据您提供的参数列表，这是视觉特征与 LLM 连接的关键部分。
+    projection_modules_to_save = [
+        "visual.merger.ln_q",      # Qwen-VL中 Vision Merger 的 LayerNorm
+        "visual.merger.mlp.0",     # 投影层 MLP 的第一个线性层
+        "visual.merger.mlp.2",     # 投影层 MLP 的第二个线性层
+    ]
 
     # 配置LoRA (参数高效微调)
     lora_config = LoraConfig(
         r=16,
         lora_alpha=32,
-        # target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
-        target_modules=regex_modules,
+        # target_modules 仅包含 LLM 核心层的 LoRA 目标
+        target_modules=llm_target_modules,
         lora_dropout=0.05,
         bias="none",
         task_type=TaskType.CAUSAL_LM,
-        inference_mode=False  # 训练时设置为False
+        inference_mode=False,  # 训练时设置为False
+        # 使用 modules_to_save 来指定投影层进行全参数微调 (非 LoRA)
+        modules_to_save=projection_modules_to_save 
     )
+
+    model = get_peft_model(model, lora_config)
+
+    model.config.use_cache = False
+    model.print_trainable_parameters()
+
+    # 打印可训练参数检查
+    total_params = 0
+    trainable_params = 0
+    for name, param in model.named_parameters():
+        if param.requires_grad:
+            trainable_params += param.numel()
+            print(f"可训练参数: {name}, 形状: {param.shape}")
+        total_params += param.numel()
+    
+    print(f"总参数: {total_params:,}")
+    print(f"可训练参数: {trainable_params:,}")
+    print(f"可训练参数比例: {100 * trainable_params / total_params:.4f}%")
 
     # 2. 数据集换成返回 gt_xy 的版本
     train_dataset = prepare_dataset(os.path.join(DATASET_ROOT, "train.json"))
@@ -339,38 +380,43 @@ def train_model():
     # Configure training arguments using GRPOConfig
     training_args = GRPOConfig(
         learning_rate=LEARNING_RATE,
-        num_train_epochs=2,
-        # max_steps=100,                                        # Number of dataset passes. For full trainings, use `num_train_epochs` instead
+        num_train_epochs=NUM_EPOCHS,
+        # max_steps=100,                                                # Number of dataset passes. For full trainings, use `num_train_epochs` instead
 
         # Parameters that control the data preprocessing
-        per_device_train_batch_size=8,                      # Batch size per device during training
-        gradient_accumulation_steps=8,              # Number of updates steps to accumulate before
-        max_completion_length=256, # default: 256            # Max completion length produced during training
-        num_generations=8, # 2, # default: 8                  # Number of generations produced during trainig for comparison
-        max_prompt_length=512, # default: 512                # Max prompt lenght of the input prompt used for generation during training
+        per_device_train_batch_size=BATCH_SIZE,                         # Batch size per device during training
+        gradient_accumulation_steps=GRADIENT_ACCUMULATION_STEPS,        # Number of updates steps to accumulate before
+        max_completion_length=MAX_COMP_LENGTH, # default: 256           # Max completion length produced during training
+        num_generations=NUM_GENERATIONS, # 2, # default: 8              # Number of generations produced during trainig for comparison
+        max_prompt_length=MAX_PROMPT_LENGTH, # default: 512             # Max prompt lenght of the input prompt used for generation during training
 
-        bf16=True,
-        # reward_weights=[0.1, 0.9],                             # Weights for each of the reward functions used during training
-        temperature=0.9,                                   # Sampling temperature used for generation during training
+        reward_weights=[0.05, 0.95],                                      # Weights for each of the reward functions used during training
+        temperature=TEMPERATURE,                                        # Sampling temperature used for generation during training
+        beta = BETA,                                                    # Weight of the KL divergence term used during training
+
+        # max_steps=int(len(train_dataset) * NUM_EPOCHS * 8 // (8 * 8)), # Optional: total number of training steps
+        warmup_ratio=0.03,                                              # Warmup ratio for learning rate scheduler
+        bf16=True,                                                      # Use bf16 precision
+        optim="adamw_torch",                                            # Optimizer type
+        # gradient_checkpointing=True,                                  # in GRPO trainer, true would cause grad error?
+
 
         # Parameters related to reporting and saving
-        output_dir=GRPO_OUTPUT_DIR,                                # Where to save model checkpoints and logs
-        logging_steps=1,                                      # Log training metrics every N steps
-        report_to=["swanlab"],                                  # Experiment tracking tool
-
-        # Hub integration
-        # push_to_hub=True,
-        # log_completions=True
+        output_dir=GRPO_OUTPUT_DIR,                                     # Where to save model checkpoints and logs
+        logging_dir='./model/model_output/logs',
+        save_steps=500,
+        save_total_limit=2,
+        logging_steps=10,                                               # Log training metrics every N steps
+        report_to=["swanlab"],                                          # Experiment tracking tool
     )
 
 
 
     trainer = GRPOTrainer(
         model=model,
-        reward_funcs=[nme_reward],
+        reward_funcs=[format_reward, nme_reward],
         args=training_args,
         train_dataset=train_dataset,
-        peft_config=lora_config,
         callbacks=[SwanLabCallback(  # 新增回调
             project="qwen-vl-RL-landmark",
             experiment_name="v1.0",

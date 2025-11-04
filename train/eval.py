@@ -14,14 +14,17 @@ import sys
 from datetime import datetime
 from process_point import smart_resize, convert_to_qwen25vl_format, get_bounding_box, square_crop, global2patch, patch2global, qwen25vl_to_original_points
 
-model_path = "./model/model_output"
+model_path = "./model/model_output_randompts_better"
 # model_path = "./model/model_real"
-model_name = "/grpo_face_landmark_model"
+model_name = "/face_landmark_model"
+# model_name = "/grpo_face_landmark_model"
 
 system_prompt = ""
 
 # user_prompt = "You must ONLY detect the point coordinate of left mouth corner of the human face, and give me the exact coordinate with ONLY 2 INTEGERS"
 user_prompt = "point to left mouth corner of the human face, output the coordinates in JSON format."
+
+random.seed(13)
 
 # Dlib 68 特征点中语义最明确的关键点映射
 # 格式: {Dlib_Index: "Semantic_Label"}
@@ -58,9 +61,15 @@ def generate_grounding_prompt_with_index():
     
     # 通用 Prompt 模板
     # 注意：Prompt 本身不包含 index，但函数返回它用于监督
+    # prompt_template = (
+    #     f"Point to the **{selected_landmark}** of the human face, "
+    #     "and output the coordinates in JSON format."
+    # )
     prompt_template = (
-        f"Point to the **{selected_landmark}** of the human face, "
-        "and output the coordinates in JSON format."
+        f"Point to the **{selected_landmark}** of the human face. "
+        "Use the viewer's perspective for 'left' and 'right'. "
+        "You must reply **only** with the exact JSON format below, no extra keys, no explanation:\n"
+        '```json\n[{"point_2d": [x, y]}]\n```'
     )
     
     return prompt_template, dlib_index
