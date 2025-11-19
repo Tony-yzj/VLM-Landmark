@@ -58,14 +58,14 @@ system_prompt = ""
 # )
 
 user_prompt = (
-        f"Point to the **Right Eye Inner Corner** of the human face. "
+        f"Point to the left mouth corner of the human face. "
         "Use the viewer's perspective for 'left' and 'right'. "
         "You must reply **only** with the exact JSON format below, no extra keys, no explanation:\n"
         '```json\n[{"point_2d": [x, y]}]\n```'
     )
 
-# image_path = "./face-recognition/test.jpg"
-image_path = "./face-recognition/3079176108_1.jpg"
+# image_path = "./face-recognition/image/test.jpg"
+image_path = "./face-recognition/image/3079176108_1.jpg"
 # image_path = "./dataset/ibug/ibug/image_014_01.jpg"
 image = Image.open(image_path).convert("RGB")
 
@@ -128,7 +128,7 @@ for (x, y), label in zip(points, labels):
     r = 3
     draw.ellipse([x-r, y-r, x+r, y+r], fill="red", outline="red")
 
-out_path = "./face-recognition/output.png"
+out_path = "./face-recognition/result/output_judge.png"
 os.makedirs(os.path.dirname(out_path), exist_ok=True)
 image.save(out_path)
 print(f"结果已保存至：{out_path}")

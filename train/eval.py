@@ -14,10 +14,12 @@ import sys
 from datetime import datetime
 from process_point import smart_resize, convert_to_qwen25vl_format, get_bounding_box, square_crop, global2patch, patch2global, qwen25vl_to_original_points
 
-model_path = "./model/model_output_randompts_better"
+model_path = "./model/model_output"
 # model_path = "./model/model_real"
+# model_name = "/merged_for_vllm"
 model_name = "/face_landmark_model"
-# model_name = "/grpo_face_landmark_model"
+model_path = ""
+model_name = "Qwen/Qwen2.5-VL-3B-Instruct"
 
 system_prompt = ""
 
@@ -779,7 +781,12 @@ def eval():
 def real_eval():
     # 创建唯一输出目录
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    output_dir = model_path + f"/real_eval/eval_{timestamp}"
+    if model_path != "":
+        output_dir = model_path + f"/real_eval/eval_{timestamp}"
+    else:
+        #创建官方模型的评估文件夹
+        os.mkdir("./model/qwen2_5_official")
+        output_dir = "./model/qwen2_5_official"
     
     evaluator = FaceLandmarkEvaluator(
         model_path=model_path + model_name,

@@ -192,7 +192,7 @@ def prepare_dataset(metadata_path):
         for _ in range(SAMPLES_PER_IMAGE):
             user_prompt, target_index = generate_grounding_prompt_with_index()
             # responce = f"```json\n[\n\t{{\"point_2d\": [{landmarks[target_index][0]},{landmarks[target_index][1]}], \"label\": \"left mouth corner of the human face\"}}\n]\n```"
-            responce = f"```json\n[\n\t{{\"point_2d\": [{landmarks[target_index][0]},{landmarks[target_index][1]}], \"label\": \"{FACIAL_LANDMARKS_MAPPING[target_index]}\"}}\n]\n```"
+            responce = f"```json\n[\n\t{{\"point_2d\": [{landmarks[target_index-1][0]},{landmarks[target_index-1][1]}], \"label\": \"{FACIAL_LANDMARKS_MAPPING[target_index]}\"}}\n]\n```"
             # responce = f"```json\n[\n\t{{\"point_2d\": [{landmarks[48][0]},{landmarks[48][1]}], \"label\": \"mouth corners of the human face\"}},\n\t{{\"point_2d\": [{new_landmarks[54][0]},{new_landmarks[54][1]}], \"label\": \"mouth corners of the human face\"}}\n]\n```"
             # 构建训练样本
             sample = {

@@ -18,25 +18,28 @@ from swanlab.integration.transformers import SwanLabCallback
 from qwen_vl_utils import process_vision_info
 from process_point import convert_to_qwen25vl_format, square_crop, global2patch, get_bounding_box
 
+torch.serialization.add_safe_globals([np.core.multiarray._reconstruct])
+
 # ------------------ 配置参数 ------------------
-SFT_MODEL_PATH = "./model/model_output_randompts_better/face_landmark_model" # SFT 模型路径
+# SFT_MODEL_PATH = "./model/model_output_randompts_better/face_landmark_model" # SFT 模型路径
+SFT_MODEL_PATH = "./model/merged_for_vllm"
 GRPO_OUTPUT_DIR = "./model/model_output/output"
 DATASET_ROOT = "./dataset/ibug"
 # model_name = "Qwen/Qwen3-VL-4B-Instruct" 
 model_name = "Qwen/Qwen2.5-VL-3B-Instruct"
 
 # ------------------ 超参数 --------------------
-BATCH_SIZE = 2  # 根据显存调整
+BATCH_SIZE = 4  # 根据显存调整
 NUM_EPOCHS = 1
 LEARNING_RATE = 1e-6
 MAX_COMP_LENGTH = 256
 MAX_PROMPT_LENGTH = 512
-NUM_GENERATIONS = 2
-GRADIENT_ACCUMULATION_STEPS = 2
+NUM_GENERATIONS = 4
+GRADIENT_ACCUMULATION_STEPS = 4
 WINDOW_SIZE = 14
 IMAGE_SIZE = 448  # 必须与Qwen-VL输入尺寸一致
-SAMPLES_PER_IMAGE = 4
-TEMPERATURE = 0.5
+SAMPLES_PER_IMAGE = 1
+TEMPERATURE = 0.9
 BETA = 0.04
 # --------------------------------------------
 
@@ -398,7 +401,13 @@ def train_model():
         warmup_ratio=0.03,                                              # Warmup ratio for learning rate scheduler
         bf16=True,                                                      # Use bf16 precision
         optim="adamw_torch",                                            # Optimizer type
-        # gradient_checkpointing=True,                                  # in GRPO trainer, true would cause grad error?
+        gradient_checkpointing=True,                                  # in GRPO trainer, true would cause grad error?
+
+        use_vllm=True,
+        vllm_device="cuda:0",
+        vllm_gpu_memory_utilization=0.35,   # 留给 vLLM 8 GB
+        vllm_max_model_len=1024,
+        vllm_dtype=torch.bfloat16,
 
 
         # Parameters related to reporting and saving

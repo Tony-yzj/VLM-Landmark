@@ -1,13 +1,81 @@
 import json
 import random
 import io
+import os
 import ast
 from io import BytesIO
 from PIL import Image, ImageDraw, ImageFont
 from PIL import ImageColor
 import xml.etree.ElementTree as ET
+import numpy as np
+from typing import List
+from qwen_vl_utils import process_vision_info
+from process_point import convert_to_qwen25vl_format, square_crop, global2patch, get_bounding_box
+
+import requests
+import oss2
+import copy
+import traceback
+import time
+from openai import OpenAI
+from oss2.credentials import EnvironmentVariableCredentialsProvider
 
 additional_colors = [colorname for (colorname, colorcode) in ImageColor.colormap.items()]
+
+def prepare_dataset(metadata_path):
+    """
+    根据metadata.json和npy标注准备训练数据集
+    
+    参数:
+        metadata_path: metadata.json文件路径
+        output_file: 输出的训练数据集文件路径
+    """
+    # 添加路径存在性检查
+    if not os.path.exists(metadata_path):
+        raise FileNotFoundError(f"Metadata文件不存在：{metadata_path}")
+    
+    # 加载metadata
+    with open(metadata_path, 'r') as f:
+        metadata = json.load(f)
+    
+    dataset = []
+    
+    # 遍历每个样本
+    item = metadata[2]
+    # 加载图像
+    image_path = item["image_path"]
+    if not os.path.exists(image_path):
+        exit(1)
+        
+    # 加载标注 (npy文件)
+    try:
+        annotation_path = item["landmark_path"]
+        if not os.path.exists(annotation_path):
+            exit(1)
+        annotation_data = np.load(annotation_path, allow_pickle=True).item()
+    except:
+        # 读取npy文件
+        try:
+            annotation_data = item["annotation"]
+        except:
+            print(f"未找到标注数据!")
+            exit(1)
+        
+    # bbox = annotation_data["bbox"]  # [x_min, y_min, x_max, y_max]
+    landmarks = annotation_data["landmarks"]  # [[x1,y1], [x2,y2], ...]
+    image = Image.open(image_path).convert("RGB")
+    width, height = image.size
+
+    for lm in landmarks:
+        lm[0] = lm[0] / width * 1000
+        lm[1] = lm[1] / height * 1000
+        landmarks[landmarks.index(lm)] = [round(lm[0]), round(lm[1])]
+    sample = {
+        "image": image_path,
+        "gt_landmarks": landmarks,
+    }
+    
+    return sample
 
 def decode_json_points(text: str):
     """Parse coordinate points from text format"""
@@ -65,8 +133,7 @@ def decode_xml_points(text: str):
         x = float(point.get('x1'))
         y = float(point.get('y1'))
     
-    return points, labels
-        
+    return points, labels       
 
 def plot_bounding_boxes(im, bounding_boxes):
     """
@@ -158,7 +225,6 @@ def plot_bounding_boxes(im, bounding_boxes):
     img.show()
     img.save("output.png")
 
-
 def plot_points(im, text):
   img = im
   width, height = img.size
@@ -192,6 +258,40 @@ def plot_points(im, text):
   img.show()
   img.save("./face-recognition/output_points.png")
 
+def plot_gt_points(sample):
+  img = Image.open(sample["image"])
+  width, height = img.size
+  draw = ImageDraw.Draw(img)
+  colors = [
+    'red', 'green', 'blue', 'yellow', 'orange', 'pink', 'purple', 'brown', 'gray',
+    'beige', 'turquoise', 'cyan', 'magenta', 'lime', 'navy', 'maroon', 'teal',
+    'olive', 'coral', 'lavender', 'violet', 'gold', 'silver',
+  ] + additional_colors
+  
+  points = sample["gt_landmarks"]
+  descriptions = [f"point_{i}" for i in range(len(points))]
+#   if points == []:
+#     points, descriptions = decode_xml_points(text)
+  print("Parsed points: ", points)
+  print("Parsed descriptions: ", descriptions)
+  if points is None or len(points) == 0:
+    img.show()
+    return
+
+  # font = ImageFont.truetype("NotoSansCJK-Regular.ttc", size=14)
+  font = ImageFont.load_default()
+
+  for i, point in enumerate(points):
+    color = colors[i % len(colors)]
+    abs_x1 = int(point[0])/1000 * width
+    abs_y1 = int(point[1])/1000 * height
+    radius = 2
+    draw.ellipse([(abs_x1 - radius, abs_y1 - radius), (abs_x1 + radius, abs_y1 + radius)], fill=color)
+    draw.text((abs_x1 - 20, abs_y1 + 6), descriptions[i], fill=color, font=font)
+  
+  img.show()
+  img.save("./face-recognition/groundtruth.png")
+
 def plot_points_json(im, text):
   img = im
   width, height = img.size
@@ -216,10 +316,7 @@ def plot_points_json(im, text):
     draw.text((x + 2*radius, y + 2*radius), label, fill=colors[0], font=font)
   
   img.show()
-  img.save("./face-recognition/output_points.png")
-  
-  
-  
+  img.save("./face-recognition/result/output_points.png")
 
 # @title Parsing JSON output
 def parse_json(json_output):
@@ -231,15 +328,6 @@ def parse_json(json_output):
             json_output = json_output.split("```")[0]  # Remove everything after the closing "```"
             break  # Exit the loop once "```json" is found
     return json_output
-
-import requests
-import oss2
-import os
-import copy
-import traceback
-import time
-from openai import OpenAI
-from oss2.credentials import EnvironmentVariableCredentialsProvider
 
 ## Use an API-based approach to inference. Apply API key here: https://bailian.console.alibabacloud.com/?apiKey=1
 os.environ["DASHSCOPE_API_KEY"] = "sk-65a5ccf6f09049ad977505ff85fd0f83"
@@ -299,8 +387,91 @@ def inference_with_dashscope_api(img_url, prompt, min_pixels=64 * 32 * 32, max_p
         return None
     return model_response
 
+# system_prompt = system_prompt = (
+#     "You are an expert computer vision model specializing in precise facial landmark detection. "
+#     "Your sole task is to analyze the provided image and output the coordinates of the dlib 68 facial landmarks. "
+#     "You must adhere strictly to the dlib 68-point index (0 to 67). "
+#     "Crucially, your response must be **only** the requested JSON object, with no preamble, explanation, or extra text. "
+#     "Use the following exact JSON schema for your output:"
+#     '\n{\n  "landmarks":[\n    {"index": 0, "x": x0, "y": y0}, \n  // ... up to 67\n    {"index": 67, "x": x67, "y": y67}\n  ]\n}'
+# )
+system_prompt = (
+    "## 1. Role and Expertise\n"
+    "You are a **HIGH-PRECISION Computer Vision Model** specializing in the **Accurate Localization of Facial Landmarks**.\n"
+    "\n"
+    "## 2. Core Task and Semantic Context\n"
+    "Your **SOLE MISSION** is to analyze the provided face image and output the coordinates for **ALL 68 standard Dlib facial landmarks**.\n"
+    "\n"
+    "**Dlib 68 Semantic Grouping Guide:**\n"
+    "* **Jawline:** (0-16) - Ensure a smooth curvature from ear to ear.\n"
+    "* **Eyebrows:** (17-26) - Differentiate between the inner (17, 21, 22, 26) and outer points.\n"
+    "* **Nose:** (27-35) - Precisely locate the Nose Tip (33) and Nose Bridge (27-30).\n"
+    "* **Eyes:** (36-47) - Pay critical attention to the four main eye corners (36, 39, 42, 45).\n"
+    "* **Outer Mouth:** (48-59) - Accurately define the mouth corners (48, 54) and lip contour.\n"
+    "* **Inner Mouth:** (60-67) - Define the inner lip line.\n"
+    "\n"
+    "## 3. Strict Constraints and Output Rules\n"
+    "* **Precision Requirement:** Coordinates must reflect **PIXEL-LEVEL ACCURACY** at the exact center of the anatomical feature.\n"
+    "* **Index Standard:** You **MUST** strictly adhere to the Dlib 68-point index (0 to 67).\n"
+    "* **Coordinate Range:** All coordinates (x, y) must be **Integers** normalized to a **0-1000** range.\n"
+    "* **Output Purity:** Your response **MUST BE ONLY** the requested JSON object.\n"
+    "* **Forbidden Content:** **NEVER** include any preamble, explanation, code comments, or extra text.\n"
+    "\n"
+    "## 4. Mandatory Output Schema\n"
+    "You must use the following exact JSON format. The final output must be a single JSON object containing a 'landmarks' array:\n"
+    '\n'
+    '{\n'
+    '  "landmarks":[\n'
+    '    {"index": 0, "x": x0, "y": y0}, \n'
+    '    // ... repeated for all 68 points up to index 67\n'
+    '    {"index": 67, "x": x67, "y": y67}\n'
+    '  ]\n'
+    '}'
+)
 
-def inference_with_openai_api(img_url, prompt, min_pixels=64 * 32 * 32, max_pixels=9800* 32 * 32):
+sample = prepare_dataset(metadata_path="./dataset/ibug/train.json")
+landmarks = sample["gt_landmarks"]
+
+indices = list(range(36, 48))
+
+landmarks_json = """{\n  "landmarks":[\n"""
+for i in indices:
+    landmarks_json += f'    {{"index": {i}, "x": {landmarks[i][0]}, "y": {landmarks[i][1]}}}'
+    if i != len(landmarks) - 1:
+        landmarks_json += ", \n"
+    else:
+        landmarks_json += "\n"
+landmarks_json += "  ]\n}"
+# print(landmarks_json)
+# user_prompt = user_prompt = user_prompt_multi_image = (
+# "Image 1 is the dlib 68 landmark index reference map with the facial landmarks annotation as follows:\n  "
+# f'```json\n{landmarks_json}\n```\n'
+# "Image 2 is the human face for which you need to detect landmarks. "
+# "Now, using the guide from **Image 1** and the required output format, "
+# "detect and output the dlib 68 facial landmarks for the face in **Image 2**. "
+# "Reply ONLY with the JSON array for Image 2."
+# ) 
+# user_prompt = (
+# "Image 1 is the dlib 68 landmark index reference map, with an example JSON output for the eye landmarks (Indices 36-47) as follows:\n  "
+# f'```json\n{landmarks_json}\n```\n'
+# "Image 2 is the human face for which you need to detect landmarks. "
+# "Now, using the guide from **Image 1** and the required output format, "
+# "**detect and output ONLY the Dlib Eye Landmarks (Indices 36 to 47)** for the face in **Image 2**. "
+# "Reply ONLY with the JSON array for Image 2."
+# )
+
+user_prompt = (
+    "Task: Locate and output ONLY the Dlib Left Mouth Corner Landmarks (Indices 48) for the image provided. "
+    "Use the viewer's perspective for 'left' and 'right'. "
+    "Use the exact format shown in the JSON example below, replacing the coordinates with the correct values for the current image."
+    # "\n\n"
+    # "--- REQUIRED JSON OUTPUT EXAMPLE ---\n"
+    # f'```json\n{landmarks_json}\n```\n' # 确保 landmarks_json 仅包含 36-47
+    # "--------------------------------------\n\n"
+    "Output the 1-point JSON array for the current image NOW."
+)
+
+def inference_with_openai_api(img_url, min_pixels=64 * 32 * 32, max_pixels=9800* 32 * 32):
     import base64
     import os
     if os.path.exists(img_url):
@@ -312,14 +483,38 @@ def inference_with_openai_api(img_url, prompt, min_pixels=64 * 32 * 32, max_pixe
         base64_image = base64.b64encode(response.content).decode("utf-8")
     else:
         raise ValueError("Invalid image URL")
+    
+    if os.path.exists(sample["image"]):
+        with open(sample["image"], "rb") as image_file:
+            base64_image2 = base64.b64encode(image_file.read()).decode("utf-8")
+    elif sample["image"].startswith("http://") or sample["image"].startswith("https://"):
+        response = requests.get(sample["image"])
+        response.raise_for_status()
+        base64_image2 = base64.b64encode(response.content).decode("utf-8")
+    else:
+        raise ValueError("Invalid image URL")
+
     client = OpenAI(
         api_key=os.getenv("DASHSCOPE_API_KEY"),
         base_url="https://dashscope.aliyuncs.com/compatible-mode/v1"
     )
+
     messages = [
+        {
+            "role": "system",
+            "content": system_prompt,
+        },
         {
             "role": "user",
             "content": [
+                # {
+                #     "type": "image_url",
+                #     "image_url": {
+                #         "url": f"data:image/jpeg;base64,{base64_image2}"
+                #     },
+                #     "min_pixels": min_pixels,
+                #     "max_pixels": max_pixels
+                # },
                 {
                     "type": "image_url",
                     "image_url": {
@@ -328,7 +523,7 @@ def inference_with_openai_api(img_url, prompt, min_pixels=64 * 32 * 32, max_pixe
                     "min_pixels": min_pixels,
                     "max_pixels": max_pixels
                 },
-                {"type": "text", "text": prompt},
+                {"type": "text", "text": user_prompt},
             ],
         }
     ]
@@ -338,35 +533,15 @@ def inference_with_openai_api(img_url, prompt, min_pixels=64 * 32 * 32, max_pixe
     )
     return completion.choices[0].message.content
 
-image_path = "./face-recognition/3079176108_1.jpg"
+image_path = "./face-recognition/image/3079176108_1.jpg"
 
-# prompt in chinese
-prompt = "以点的形式定位图中人脸的左嘴角，以XML格式输出其坐标"
-# prompt in english
-prompt = """Identify and precisely locate all 68 standard facial landmark points on the human face, strictly adhering to the widely accepted Dlib 68-point model indexing (0 to 67).
-
-Semantic Focus: Pay specific attention to the key semantic groups and their corresponding indices:
-
-Jawline (0-16)
-
-Eyebrows (17-26)
-
-Nose (27-35), including the bridge and tip.
-
-Eyes (36-47), specifically the four inner (39, 42) and outer (36, 45) eye corners.
-
-Outer Mouth (48-59), including the two mouth corners (48, 54).
-
-Inner Mouth (60-67).
-
-Output Requirement: Output the results as a single, valid JSON object."""
-
-prompt = "point to left mouth corners of the human face, output its coordinates in JSON format."
+# prompt = "point to left mouth corners of the human face, output its coordinates in JSON format."
 
 ## Use openai-style api to inference.
-model_response = inference_with_openai_api(image_path, prompt)
+model_response = inference_with_openai_api(image_path)
 print(model_response)
 
 image = Image.open(image_path)
-image.thumbnail([640,640], Image.Resampling.LANCZOS)
+# image.thumbnail([640,640], Image.Resampling.LANCZOS)
 plot_points(image, model_response)
+plot_gt_points(sample=sample)
