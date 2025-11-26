@@ -38,6 +38,7 @@ MAX_LENGTH = 1024
 WINDOW_SIZE = 14
 IMAGE_SIZE = 448  # 必须与Qwen-VL输入尺寸一致
 SAMPLES_PER_IMAGE = 4
+out_size = 512
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 processor = AutoProcessor.from_pretrained(model_name, use_fast=True, local_files_only=True)
 tokenizer = AutoTokenizer.from_pretrained(model_name, use_fast=True, local_files_only=True)
@@ -172,13 +173,13 @@ def prepare_dataset(metadata_path):
         # 根据bounding box裁剪人脸区域
         # 1. 先做正方形 crop（256×256）
         bbox = get_bounding_box(landmarks)
-        patch, nx1, ny1, scale = square_crop(img, bbox, pad=0.25, out_size=256)
+        patch, nx1, ny1, scale = square_crop(img, bbox, pad=0.25, out_size=out_size)
 
         # 2. 把 68 点全局坐标映射到 patch 坐标
-        landmarks = global2patch(landmarks, nx1, ny1, scale)
+        landmarks = global2patch(landmarks, nx1, ny1, scale, out_size)
 
         # 3. 后面全用 patch 坐标 & patch 图
-        width = height = 256
+        width = height = out_size
         img = patch
 
         landmarks = convert_to_qwen25vl_format(landmarks, height, width)

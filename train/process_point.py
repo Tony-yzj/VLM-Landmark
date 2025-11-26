@@ -89,8 +89,8 @@ def square_crop(img, bbox, pad=0.25, out_size=256):
     """
     x1, y1, x2, y2 = bbox
     cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
-    s = max(x2 - x1, y2 - y1) * (1 + pad)
-    nx1, ny1 = cx - s/2, cy - s/2
+    s = round(max(x2 - x1, y2 - y1) * (1 + pad))
+    nx1, ny1 = round(cx - s/2), round(cy - s/2)
     # 防越界
     nx1, ny1 = max(0, nx1), max(0, ny1)
     nx2, ny2 = nx1 + s, ny1 + s
@@ -98,12 +98,12 @@ def square_crop(img, bbox, pad=0.25, out_size=256):
     return patch, nx1, ny1, s          # 返回偏移 & 缩放供坐标映射
 
 
-def global2patch(pts, nx1, ny1, scale):
+def global2patch(pts, nx1, ny1, scale, out_size=256):
     """把原图坐标映射到 patch 坐标系"""
     pts = np.array(pts, dtype=np.float32)
-    pts[:, 0] = (pts[:, 0] - nx1) / scale * 256
-    pts[:, 1] = (pts[:, 1] - ny1) / scale * 256
-    assert np.all(pts >= -1) and np.all(pts <= 257), "坐标映射后超出边界"
+    pts[:, 0] = (pts[:, 0] - nx1) / scale * out_size
+    pts[:, 1] = (pts[:, 1] - ny1) / scale * out_size
+    # assert np.all(pts >= -1) and np.all(pts <= 257), "坐标映射后超出边界"
     return np.round(pts).astype(int).tolist()
 
 def patch2global(pts_patch, nx1, ny1, scale):

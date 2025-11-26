@@ -18,10 +18,12 @@ model_path = "./model/model_output"
 # model_path = "./model/model_real"
 # model_name = "/merged_for_vllm"
 model_name = "/face_landmark_model"
-model_path = ""
-model_name = "Qwen/Qwen2.5-VL-3B-Instruct"
+# model_name = "/grpo_face_landmark_model"
+# model_path = ""
+# model_name = "Qwen/Qwen2.5-VL-3B-Instruct"
 
 system_prompt = ""
+out_size = 512
 
 # user_prompt = "You must ONLY detect the point coordinate of left mouth corner of the human face, and give me the exact coordinate with ONLY 2 INTEGERS"
 user_prompt = "point to left mouth corner of the human face, output the coordinates in JSON format."
@@ -126,13 +128,13 @@ class FaceLandmarkEvaluator:
                     # 根据bounding box裁剪人脸区域
                     # 1. 先做正方形 crop（256×256）
                     bbox = get_bounding_box(landmarks)
-                    patch, nx1, ny1, scale = square_crop(image, bbox, pad=0.25, out_size=256)
+                    patch, nx1, ny1, scale = square_crop(image, bbox, pad=0.25, out_size=out_size)
 
                     # 2. 把 68 点全局坐标映射到 patch 坐标
-                    landmarks = global2patch(landmarks, nx1, ny1, scale)
+                    landmarks = global2patch(landmarks, nx1, ny1, scale, out_size=out_size)
 
                     # 3. 后面全用 patch 坐标 & patch 图
-                    new_width = new_height = 256
+                    new_width = new_height = out_size
                     image = patch
                     # FIX IT: resize image if too large(>max prompt length)
                     # if item["width"] >= 1600 or item["height"] >= 1600:
@@ -553,7 +555,7 @@ class FaceLandmarkEvaluator:
                 
                 # 解析关键点
                 pred_landmarks = self._parse_model_output(output_text[0], item["image_path"])
-                # pred_landmarks = qwen25vl_to_original_points(pred_landmarks, item["width"], item["height"])
+                pred_landmarks = qwen25vl_to_original_points(pred_landmarks, item["width"], item["height"])
                 # pred_landmarks = patch2global(pred_landmarks, nx1, ny1, scale)
                 sample_result["predicted_landmarks"] = pred_landmarks
                 
