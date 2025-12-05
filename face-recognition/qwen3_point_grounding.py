@@ -17,6 +17,7 @@ import oss2
 import copy
 import traceback
 import time
+import base64
 from openai import OpenAI
 from oss2.credentials import EnvironmentVariableCredentialsProvider
 
@@ -39,43 +40,57 @@ def prepare_dataset(metadata_path):
         metadata = json.load(f)
     
     dataset = []
-    
+    scale_values = []
     # 遍历每个样本
-    item = metadata[2]
-    # 加载图像
-    image_path = item["image_path"]
-    if not os.path.exists(image_path):
-        exit(1)
-        
-    # 加载标注 (npy文件)
-    try:
-        annotation_path = item["landmark_path"]
-        if not os.path.exists(annotation_path):
+    for item in metadata:
+        # 加载图像
+        image_path = item["image_path"]
+        if not os.path.exists(image_path):
             exit(1)
-        annotation_data = np.load(annotation_path, allow_pickle=True).item()
-    except:
-        # 读取npy文件
+            
+        # 加载标注 (npy文件)
         try:
-            annotation_data = item["annotation"]
+            annotation_path = item["landmark_path"]
+            if not os.path.exists(annotation_path):
+                exit(1)
+            annotation_data = np.load(annotation_path, allow_pickle=True).item()
         except:
-            print(f"未找到标注数据!")
-            exit(1)
+            # 读取npy文件
+            try:
+                annotation_data = item["annotation"]
+            except:
+                print(f"未找到标注数据!")
+                exit(1)
+            
+        # bbox = annotation_data["bbox"]  # [x_min, y_min, x_max, y_max]
+        landmarks = annotation_data["landmarks"]  # [[x1,y1], [x2,y2], ...]
+        image = Image.open(image_path).convert("RGB")
+        width, height = image.size
         
-    # bbox = annotation_data["bbox"]  # [x_min, y_min, x_max, y_max]
-    landmarks = annotation_data["landmarks"]  # [[x1,y1], [x2,y2], ...]
-    image = Image.open(image_path).convert("RGB")
-    width, height = image.size
+        # 根据bounding box裁剪人脸区域
+        # 1. 先做正方形 crop（256×256）
+        # out_size = 512
+        # bbox = get_bounding_box(landmarks)
+        # patch, nx1, ny1, scale = square_crop(image, bbox, pad=0.25, out_size=out_size)
+        # scale_values.append(scale)
+        # # 2. 把 68 点全局坐标映射到 patch 坐标
+        # landmarks = global2patch(landmarks, nx1, ny1, scale, out_size=out_size)
 
-    for lm in landmarks:
-        lm[0] = lm[0] / width * 1000
-        lm[1] = lm[1] / height * 1000
-        landmarks[landmarks.index(lm)] = [round(lm[0]), round(lm[1])]
-    sample = {
-        "image": image_path,
-        "gt_landmarks": landmarks,
-    }
+        # # 3. 后面全用 patch 坐标 & patch 图
+        # width = height = out_size
+        # image = patch
+
+        for lm in landmarks:
+            lm[0] = lm[0] / width * 1000
+            lm[1] = lm[1] / height * 1000
+            landmarks[landmarks.index(lm)] = [round(lm[0]), round(lm[1])]
+        sample = {
+            "image": image,
+            "gt_landmarks": landmarks,
+        }
+        dataset.append(sample)
     
-    return sample
+    return dataset
 
 def decode_json_points(text: str):
     """Parse coordinate points from text format"""
@@ -256,10 +271,10 @@ def plot_points(im, text):
     draw.text((abs_x1 - 20, abs_y1 + 6), descriptions[i], fill=color, font=font)
   
   img.show()
-  img.save("./face-recognition/output_points.png")
+  img.save("./face-recognition/result/output_points.png")
 
 def plot_gt_points(sample):
-  img = Image.open(sample["image"])
+  img = sample["image"]
   width, height = img.size
   draw = ImageDraw.Draw(img)
   colors = [
@@ -268,7 +283,7 @@ def plot_gt_points(sample):
     'olive', 'coral', 'lavender', 'violet', 'gold', 'silver',
   ] + additional_colors
   
-  points = sample["gt_landmarks"]
+  points = [sample["gt_landmarks"][48]]
   descriptions = [f"point_{i}" for i in range(len(points))]
 #   if points == []:
 #     points, descriptions = decode_xml_points(text)
@@ -290,7 +305,7 @@ def plot_gt_points(sample):
     draw.text((abs_x1 - 20, abs_y1 + 6), descriptions[i], fill=color, font=font)
   
   img.show()
-  img.save("./face-recognition/groundtruth.png")
+  img.save("./face-recognition/result/groundtruth.png")
 
 def plot_points_json(im, text):
   img = im
@@ -429,8 +444,8 @@ system_prompt = (
     '}'
 )
 
-sample = prepare_dataset(metadata_path="./dataset/ibug/train.json")
-landmarks = sample["gt_landmarks"]
+sample = prepare_dataset(metadata_path="./dataset/ibug/eval.json")
+landmarks = sample[0]["gt_landmarks"]
 
 indices = list(range(36, 48))
 
@@ -461,7 +476,7 @@ landmarks_json += "  ]\n}"
 # )
 
 user_prompt = (
-    "Task: Locate and output ONLY the Dlib Left Mouth Corner Landmarks (Indices 48) for the image provided. "
+    "Task: Locate and output ONLY the Dlib Right Mouth Corner Landmarks (Indices 55) for the image provided. "
     "Use the viewer's perspective for 'left' and 'right'. "
     "Use the exact format shown in the JSON example below, replacing the coordinates with the correct values for the current image."
     # "\n\n"
@@ -471,28 +486,42 @@ user_prompt = (
     "Output the 1-point JSON array for the current image NOW."
 )
 
-def inference_with_openai_api(img_url, min_pixels=64 * 32 * 32, max_pixels=9800* 32 * 32):
+def pil_to_base64(pil_img):
+    # Create a byte buffer
+    buffered = io.BytesIO()
+    # Save the Pillow image to the buffer in JPEG format
+    # Use format='PNG' if the original image was PNG, but JPEG is generally fine.
+    pil_img.save(buffered, format="JPEG") 
+    # Get the bytes and encode them to Base64
+    img_byte = base64.b64encode(buffered.getvalue())
+    # Decode to string and return
+    return img_byte.decode('utf-8')
+
+def inference_with_openai_api(image, min_pixels=64 * 32 * 32, max_pixels=9800* 32 * 32):
     import base64
     import os
-    if os.path.exists(img_url):
-        with open(img_url, "rb") as image_file:
-            base64_image = base64.b64encode(image_file.read()).decode("utf-8")
-    elif img_url.startswith("http://") or img_url.startswith("https://"):
-        response = requests.get(img_url)
-        response.raise_for_status()
-        base64_image = base64.b64encode(response.content).decode("utf-8")
-    else:
-        raise ValueError("Invalid image URL")
+    # if os.path.exists(img_url):
+    #     with open(img_url, "rb") as image_file:
+    #         base64_image = base64.b64encode(image_file.read()).decode("utf-8")
+    # elif img_url.startswith("http://") or img_url.startswith("https://"):
+    #     response = requests.get(img_url)
+    #     response.raise_for_status()
+    #     base64_image = base64.b64encode(response.content).decode("utf-8")
+    # else:
+    #     raise ValueError("Invalid image URL")
     
-    if os.path.exists(sample["image"]):
-        with open(sample["image"], "rb") as image_file:
-            base64_image2 = base64.b64encode(image_file.read()).decode("utf-8")
-    elif sample["image"].startswith("http://") or sample["image"].startswith("https://"):
-        response = requests.get(sample["image"])
-        response.raise_for_status()
-        base64_image2 = base64.b64encode(response.content).decode("utf-8")
-    else:
-        raise ValueError("Invalid image URL")
+    # if os.path.exists(sample["image"]):
+    #     with open(sample["image"], "rb") as image_file:
+    #         base64_image2 = base64.b64encode(image_file.read()).decode("utf-8")
+    # elif sample["image"].startswith("http://") or sample["image"].startswith("https://"):
+    #     response = requests.get(sample["image"])
+    #     response.raise_for_status()
+    #     base64_image2 = base64.b64encode(response.content).decode("utf-8")
+    # else:
+    #     raise ValueError("Invalid image URL")
+
+    # 1. Convert the PIL object to a Base64 string
+    base64_image = pil_to_base64(image)
 
     client = OpenAI(
         api_key=os.getenv("DASHSCOPE_API_KEY"),
@@ -538,10 +567,11 @@ image_path = "./face-recognition/image/3079176108_1.jpg"
 # prompt = "point to left mouth corners of the human face, output its coordinates in JSON format."
 
 ## Use openai-style api to inference.
-model_response = inference_with_openai_api(image_path)
-print(model_response)
-
 image = Image.open(image_path)
+image = sample[5]["image"]
+   
+model_response = inference_with_openai_api(image)
+print(model_response)
 # image.thumbnail([640,640], Image.Resampling.LANCZOS)
 plot_points(image, model_response)
-plot_gt_points(sample=sample)
+plot_gt_points(sample=sample[5])
