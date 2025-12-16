@@ -74,11 +74,53 @@ def qwen25vl_to_original_points(resized_points, orig_height, orig_width,
         orig_points.append((x, y))
     return orig_points
 
-def get_bounding_box(points):
+def get_bounding_box(points, is_expand = False, expand_ratio = 0.2, image = None, vertical_ratio = 0.2, horizontal_ratio = 0.2):
     x_coords = [p[0] for p in points]
     y_coords = [p[1] for p in points]
     x_min, x_max = min(x_coords), max(x_coords)
     y_min, y_max = min(y_coords), max(y_coords)
+    if is_expand :
+        box_width = x_max - x_min
+        box_height = y_max - y_min
+        x_min = max(0, int(x_min - box_width * horizontal_ratio))
+        y_min = max(0, int(y_min - box_height * vertical_ratio))
+        x_max = min(image[0], int(x_max + box_width * horizontal_ratio))
+        y_max = min(image[1], int(y_max + box_height * vertical_ratio))
+    return (x_min, y_min, x_max, y_max)
+
+BBOX_MAPPING = {
+    8:  [0, 17],                    
+    17: [17, 27],      
+    21: [17, 27],      
+    22: [17, 27],     
+    26: [17, 27],     
+    27: [27, 36],          
+    33: [27, 36],                    
+    36: [36, 48],       
+    39: [36, 48],       
+    42: [36, 48],      
+    45: [36, 48],      
+    48: [48, 68],           
+    51: [48, 68],            
+    54: [48, 68],          
+    57: [48, 68],            
+}
+def get_specific_bbox(gt_landmarks, target_idx, is_expand = False, image = None, vertical_ratio = 0.6, horizontal_ratio = 0.2):
+    target_range = BBOX_MAPPING[target_idx]
+    points = gt_landmarks[target_range[0]:target_range[1]]
+    x_coords = [p[0] for p in points]
+    y_coords = [p[1] for p in points]
+    x_min, x_max = min(x_coords), max(x_coords)
+    y_min, y_max = min(y_coords), max(y_coords)
+    # scale 
+    if is_expand :
+        box_width = x_max - x_min
+        box_height = y_max - y_min
+        x_min = max(0, int(x_min - box_width * horizontal_ratio))
+        y_min = max(0, int(y_min - box_height * vertical_ratio))
+        x_max = min(image[0], int(x_max + box_width * horizontal_ratio))
+        y_max = min(image[1], int(y_max + box_height * vertical_ratio))
+        bbox_final = (x_min, y_min, x_max, y_max)
     return (x_min, y_min, x_max, y_max)
 
 # ---------- crop & 坐标映射工具 ----------
@@ -122,4 +164,37 @@ def patch2global(pts_patch, nx1, ny1, scale):
     # 先缩放回实际边长
     pts[:, 0] = pts[:, 0] / 256.0 * scale + nx1
     pts[:, 1] = pts[:, 1] / 256.0 * scale + ny1
+    return np.round(pts).astype(int).tolist()
+
+def simple_crop(img, bbox):
+    """
+    简单裁剪 bbox 区域
+    bbox: [xmin, ymin, xmax, ymax] 原图坐标
+    return: 裁剪 patch
+    """
+    x1, y1, x2, y2 = bbox
+    patch = img.crop((x1, y1, x2, y2))
+    return patch
+
+def simple_global2patch(pts, x1, y1):
+    """把原图坐标映射到简单裁剪的 patch 坐标系"""
+    pts = np.array(pts, dtype=np.float32)
+    pts[:, 0] = pts[:, 0] - x1
+    pts[:, 1] = pts[:, 1] - y1
+    return np.round(pts).astype(int).tolist()
+
+def simple_patch2global(pts_patch, x1, y1):
+    """
+    将简单裁剪的 patch 坐标系下的点还原到原图坐标系
+    参数
+    ----
+    pts_patch: (N,2)  list/array  patch 内坐标
+    x1, y1   : float   crop 框左上角在原图的位置
+    返回
+    ----
+    (N,2)  float32  原图坐标
+    """
+    pts = np.array(pts_patch, dtype=np.float32)
+    pts[:, 0] = pts[:, 0] + x1
+    pts[:, 1] = pts[:, 1] + y1
     return np.round(pts).astype(int).tolist()

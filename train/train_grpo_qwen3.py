@@ -29,16 +29,16 @@ model_name = "Qwen/Qwen3-VL-4B-Instruct"
 # model_name = "Qwen/Qwen2.5-VL-3B-Instruct"
 
 # ------------------ 超参数 --------------------
-BATCH_SIZE = 8  # 根据显存调整
+BATCH_SIZE = 4  # 根据显存调整
 NUM_EPOCHS = 1
 LEARNING_RATE = 1e-6
 MAX_COMP_LENGTH = 256
 MAX_PROMPT_LENGTH = 512
-NUM_GENERATIONS = 8
-GRADIENT_ACCUMULATION_STEPS = 8
+NUM_GENERATIONS = 4
+GRADIENT_ACCUMULATION_STEPS = 4
 WINDOW_SIZE = 14
 IMAGE_SIZE = 448  # 必须与Qwen-VL输入尺寸一致
-SAMPLES_PER_IMAGE = 2
+SAMPLES_PER_IMAGE = 1
 TEMPERATURE = 0.9
 BETA = 0.04
 Alpha_NME = 2.5
@@ -484,7 +484,7 @@ def train_model():
         device_map=device,
         low_cpu_mem_usage=True,
         # use_cache=False,
-        # attn_implementation="flash_attention_2",  # 使用FlashAttention加速并减少显存
+        attn_implementation="sdpa",  # 使用FlashAttention加速并减少显存
         local_files_only=True,
     )
     

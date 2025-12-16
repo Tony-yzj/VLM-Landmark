@@ -44,8 +44,8 @@ def decode_json_points(text: str):
 # 1. 加载模型与处理器 -------------------------------------------------------------
 model = Qwen3VLForConditionalGeneration.from_pretrained(
     # "Qwen/Qwen2.5-VL-3B-Instruct",   # 换成你真实路径
-    "Qwen/Qwen3-VL-4B-Instruct",
-    # "D:/yzj/DeepSeek-R1/finetune/model/model_output/face_landmark_model",
+    # "Qwen/Qwen3-VL-4B-Instruct",
+    "D:/yzj/DeepSeek-R1/finetune/model/model_output_qwen3_reallybetter/face_landmark_model",
     torch_dtype=torch.bfloat16,
     device_map="auto"
 )
@@ -58,16 +58,18 @@ system_prompt = ""
 # )
 
 user_prompt = (
-        f"Point to the left mouth corner of the human face. "
+        f"Point to the ** Nose Tip ** of the human face. "
         "Use the viewer's perspective for 'left' and 'right'. "
         "You must reply **only** with the exact format below, no extra keys, no explanation:\n"
-        # '```json\n[{"point_2d": [x, y]}]\n```'
-        "x y"
+        '```json\n[{"point_2d": [x, y]}]\n```'
+        # "x y"
     )
 
 # image_path = "./face-recognition/image/test.jpg"
 image_path = "./face-recognition/image/3079176108_1.jpg"
 # image_path = "./dataset/ibug/ibug/image_014_01.jpg"
+# image_path = "./face-recognition/image/image_eyes.png"
+image_path = "./face-recognition/image/image_face.png"
 image = Image.open(image_path).convert("RGB")
 
 # if image.width >= 1600 or image.height >= 1600:
