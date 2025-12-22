@@ -415,7 +415,8 @@ system_prompt = (
     "You are a **HIGH-PRECISION Computer Vision Model** specializing in the **Accurate Localization of Facial Landmarks**.\n"
     "\n"
     "## 2. Core Task and Semantic Context\n"
-    "Your **SOLE MISSION** is to analyze the provided face image and output the coordinates for **ALL 68 standard Dlib facial landmarks**.\n"
+    ## 2. Core Task and Semantic Context
+    "Your **SOLE MISSION** is to analyze the provided face image and output the coordinates for the **requested subset** of Dlib facial landmarks. **IF NO SUBSET IS SPECIFIED, output ALL 68 points.**"
     "\n"
     "**Dlib 68 Semantic Grouping Guide:**\n"
     "* **Jawline:** (0-16) - Ensure a smooth curvature from ear to ear.\n"
@@ -431,18 +432,20 @@ system_prompt = (
     "* **Coordinate Range:** All coordinates (x, y) must be **Integers** normalized to a **0-1000** range.\n"
     "* **Output Purity:** Your response **MUST BE ONLY** the requested JSON object.\n"
     "* **Forbidden Content:** **NEVER** include any preamble, explanation, code comments, or extra text.\n"
-    "\n"
-    "## 4. Mandatory Output Schema\n"
-    "You must use the following exact JSON format. The final output must be a single JSON object containing a 'landmarks' array:\n"
-    '\n'
-    '{\n'
-    '  "landmarks":[\n'
-    '    {"index": 0, "x": x0, "y": y0}, \n'
-    '    // ... repeated for all 68 points up to index 67\n'
-    '    {"index": 67, "x": x67, "y": y67}\n'
-    '  ]\n'
-    '}'
+    # "\n"
+    # "## 4. Mandatory Output Schema\n"
+    # "You must use the following exact JSON format. The final output must be a single JSON object containing a 'landmarks' array:\n"
+    # '\n'
+    # '{\n'
+    # '  "landmarks":[\n'
+    # '    {"index": 0, "x": x0, "y": y0}, \n'
+    # '    // ... repeated for all 68 points up to index 67\n'
+    # '    {"index": 67, "x": x67, "y": y67}\n'
+    # '  ]\n'
+    # '}'
 )
+
+system_prompt = ""
 
 sample = prepare_dataset(metadata_path="./dataset/ibug/eval.json")
 landmarks = sample[0]["gt_landmarks"]
@@ -484,6 +487,11 @@ user_prompt = (
     # f'```json\n{landmarks_json}\n```\n' # 确保 landmarks_json 仅包含 36-47
     # "--------------------------------------\n\n"
     "Output the 1-point JSON array for the current image NOW."
+)
+user_prompt = (
+    "**Task:** Identify 17 distinct 2D points that trace the full contour of the subject's jawline, starting from the outermost edge of the left cheek/temple, following the curve of the chin, and ending at the outermost edge of the right cheek/temple. These points must sequentially define the face's bottom and side boundary."
+    '**Output Format:** JSON array of 2D points, structured as: `[{"point_2d": [x0, y0]}, {"point_2d": [x1, y1]}, ..., {"point_2d": [x16, y16}]`. Ensure exactly 17 points are returned.'
+    "**Constraint:** Only output the JSON data. Do not include any introductory text, explanation, or markdown backticks outside of the JSON structure itself."
 )
 
 def pil_to_base64(pil_img):
@@ -557,7 +565,7 @@ def inference_with_openai_api(image, min_pixels=64 * 32 * 32, max_pixels=9800* 3
         }
     ]
     completion = client.chat.completions.create(
-        model="qwen3-vl-235b-a22b-instruct",  # 可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/models
+        model="qwen3-vl-235b-a22b-thinking",  # 可按需更换模型名称。模型列表：https://help.aliyun.com/zh/model-studio/models
         messages=messages,
     )
     return completion.choices[0].message.content
@@ -568,10 +576,10 @@ image_path = "./face-recognition/image/3079176108_1.jpg"
 
 ## Use openai-style api to inference.
 image = Image.open(image_path)
-image = sample[5]["image"]
+image = sample[3]["image"]
    
 model_response = inference_with_openai_api(image)
 print(model_response)
 # image.thumbnail([640,640], Image.Resampling.LANCZOS)
 plot_points(image, model_response)
-plot_gt_points(sample=sample[5])
+# plot_gt_points(sample=sample[5])
