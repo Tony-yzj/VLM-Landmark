@@ -108,13 +108,6 @@ def generate_grounding_prompt_with_index():
         "You must reply **only** with the exact JSON format below, no extra keys, no explanation:\n"
         '```json\n[{"point_2d": [x, y]}]\n```'
     )
-    prompt_template = (
-        f"Point to the **{selected_landmark}** of the human face. "
-        "Use the viewer's perspective for 'left' and 'right'. "
-        "You should first reason how to get the landmarks location enclosed with the '<think>' and '</think>' tags, then generate the coordinates enclosed with the '<answer>' and '</answer>' tag"
-        "Your final answer enclosed with '<answer>' and '</answer>' tags must reply **only** with the exact JSON format below, no extra keys, no explanation:\n"
-        '```json\n[{"point_2d": [x, y]}]\n```'
-    )
     
     return prompt_template, dlib_index
 
@@ -257,221 +250,221 @@ def calculate_nme(pred_point: List[int],
     nme = error / norm_factor
     return nme
 
-# def nme_reward(
-#     completions: list[str],          # ← 改为列表
-#     gt_landmarks: list,              # 每个元素是 68 点 ndarray
-#     target_index: list[int],         # 每个元素是 int
-#     **kwargs
-# ) -> list[float]:                   # ← 返回列表
-#     rewards = []
-#     for comp, lands, idx in zip(completions, gt_landmarks, target_index):
-#         try:
-#             # 1. 提取json
-#             if "```json" in comp:   
-#                 m = re.search(r'```json(.*?)```', comp, flags=re.S)
-#                 if not m:
-#                     rewards.append(0.0); continue
-#                 json_str = m.group(1).strip()
-#             else:
-#                 json_str = comp.strip()
-            
-#             parsed_json = json.loads(json_str)
-#             pred_point = parsed_json[0]['point_2d']
-
-#             # 2. GT
-#             gt_target_point = lands[idx]
-
-#             # 3. 眼角距离归一化
-#             left_outer, right_outer = lands[36], lands[45]
-#             norm_factor = np.linalg.norm(np.array(left_outer) - np.array(right_outer))
-#             norm_factor = max(norm_factor, 1e-6)
-
-#             # 4. NME
-#             nme = calculate_nme(pred_point, gt_target_point, norm_factor=norm_factor)
-
-#             # 5. 奖励
-#             alpha = Alpha_NME
-#             R_soft_exp = math.exp(-nme * alpha)
-
-#             if math.isnan(R_soft_exp) or math.isinf(R_soft_exp):
-#                 rewards.append(0.0)
-#             else:
-#                 rewards.append(R_soft_exp)
-#         except Exception:
-#             rewards.append(0.0)      # 解析失败给 0
-#     return rewards
-
-import json
-import re
-
-# def format_reward(completions: list[str], **kwargs) -> list[float]:
-#     rewards = []
-#     for text in completions:
-#         # 1. 使用正则表达式匹配并提取 ```json ... ``` 块中的内容
-#         # flags=re.S (或 re.DOTALL) 允许 '.' 匹配换行符
-#         m = re.search(r'```json\s*(.*?)\s*```', text, flags=re.S)
-        
-#         # 2. 如果匹配成功，我们只解析捕获到的 JSON 内容
-#         if m:
-#             json_text = m.group(1).strip()
-#         # 3. 如果没有匹配到 ```json ... ``` 块，则尝试解析原始文本
-#         else:
-#             json_text = text.strip()
-
-#         try:
-#             # 尝试加载提取出的文本
-#             data = json.loads(json_text)
-            
-#             # 您的原始验证逻辑（必须严格 [{"point_2d": [int, int]}]）
-#             if (isinstance(data, list) and len(data) == 1 and
-#                 isinstance(data[0], dict) and
-#                 data[0].get("point_2d") is not None and
-#                 len(data[0]["point_2d"]) == 2 and
-#                 all(isinstance(v, int) for v in data[0]["point_2d"])):
-#                 rewards.append(1.0)
-#             else:
-#                 rewards.append(0.0)
-#         except Exception:
-#             # 解析失败（包括 json_text 不是有效 JSON 的情况）
-#             rewards.append(0.0)
-            
-#     return rewards
-
-def format_reward(completions: list[str], **kwargs) -> list[float]:
-    rewards = []
-    
-    # 正则表达式用于匹配 <think> 和 <answer> 标签
-    think_pattern = re.compile(r'<think>.*?</think>', re.DOTALL | re.IGNORECASE)
-    answer_pattern = re.compile(r'<answer>\s*(.*?)\s*</answer>', re.DOTALL | re.IGNORECASE)
-
-    for text in completions:
-        # 1. 检查是否包含 <think>...</think> 标签
-        has_think = bool(think_pattern.search(text))
-        
-        # 2. 检查是否包含 <answer>...</answer> 标签并提取内容
-        answer_match = answer_pattern.search(text)
-        has_answer = bool(answer_match)
-        
-        # 如果缺少 <think> 或 <answer>，直接给 0 分
-        if not has_think or not has_answer:
-            rewards.append(0.0)
-            continue
-            
-        text_inside_answer = answer_match.group(1).strip()
-
-        # 3. 尝试提取 ```json ... ``` 块中的内容
-        m = re.search(r'```json\s*(.*?)\s*```', text_inside_answer, flags=re.S)
-        
-        if m:
-            json_text = m.group(1).strip()
-        else:
-            json_text = text_inside_answer.strip()
-
-        try:
-            # 尝试加载提取出的文本
-            data = json.loads(json_text)
-            
-            # 验证 JSON 结构：必须严格 [{"point_2d": [int, int]}]
-            if (isinstance(data, list) and len(data) == 1 and
-                isinstance(data[0], dict) and
-                data[0].get("point_2d") is not None and
-                len(data[0]["point_2d"]) == 2 and
-                all(isinstance(v, int) for v in data[0]["point_2d"])):
-                rewards.append(1.0) # 格式正确，奖励 1.0
-            else:
-                rewards.append(0.0) # JSON 结构不符合要求
-        except Exception:
-            rewards.append(0.0) # JSON 解析失败
-            
-    return rewards
-
 def nme_reward(
-    completions: list[str],          # ← 模型的原始输出 (包含 <think> 和 <answer>)
-    image: list,               # ← 未使用，但保留以符合接口
+    completions: list[str],          # ← 改为列表
     gt_landmarks: list,              # 每个元素是 68 点 ndarray
     target_index: list[int],         # 每个元素是 int
     **kwargs
 ) -> list[float]:                   # ← 返回列表
     rewards = []
-    
-    # 超参数：保证奖励大于 0.01，避免 log(0) 风险
-    MIN_REWARD = 0.01
-    answer_pattern = re.compile(r'<answer>\s*(.*?)\s*</answer>', re.DOTALL | re.IGNORECASE)
-
     for comp, lands, idx in zip(completions, gt_landmarks, target_index):
-        # 默认奖励为 0.0 (不再是惩罚值)
-        current_reward = 0.0
-        
         try:
-            # 1. 提取 <answer> 标签中的内容
-            answer_match = answer_pattern.search(comp)
-            if not answer_match:
-                rewards.append(current_reward); continue
-            
-            text_inside_answer = answer_match.group(1).strip()
-            
-            # 2. 提取 json (处理是否有 ```json``` 块)
-            json_match = re.search(r'```json\s*(.*?)\s*```', text_inside_answer, flags=re.S)
-            if json_match:
-                json_str = json_match.group(1).strip()
+            # 1. 提取json
+            if "```json" in comp:   
+                m = re.search(r'```json(.*?)```', comp, flags=re.S)
+                if not m:
+                    rewards.append(0.0); continue
+                json_str = m.group(1).strip()
             else:
-                json_str = text_inside_answer.strip()
-
+                json_str = comp.strip()
+            
             parsed_json = json.loads(json_str)
-            
-            # 严格检查 JSON 结构: [{"point_2d": [int, int]}]
-            if not (isinstance(parsed_json, list) and len(parsed_json) == 1 and
-                    isinstance(parsed_json[0], dict) and
-                    parsed_json[0].get("point_2d") is not None and
-                    len(parsed_json[0]["point_2d"]) == 2 and
-                    all(isinstance(v, int) for v in parsed_json[0]["point_2d"])):
-                rewards.append(current_reward); continue # JSON 结构不正确，奖励 0.0
-            
             pred_point = parsed_json[0]['point_2d']
 
-            # 3. GT
+            # 2. GT
             gt_target_point = lands[idx]
-            
-            # # draw image with predicted point and gt point for debug
-            # from PIL import ImageDraw
-            # draw = ImageDraw.Draw(image[0])
-            
-            # gt_target_point[0] = int(gt_target_point[0] / 1000 * out_size)
-            # gt_target_point[1] = int(gt_target_point[1] / 1000 * out_size)
-            # draw.ellipse(
-            #     xy=(gt_target_point[0]-2, gt_target_point[1]-2, gt_target_point[0]+2, gt_target_point[1]+2),
-            #     fill="red", outline="red"
-            # )
-            # draw.ellipse(
-            #     xy=(int(pred_point[0] / 1000 * out_size)-2, int(pred_point[1] / 1000 * out_size)-2, int(pred_point[0] / 1000 * out_size)+2, int(pred_point[1] / 1000 * out_size)+2),
-            #     fill="blue", outline="blue"
-            # )
-            
-            # image[0].save(os.path.join("./model/model_output/", "test.png"))
 
-            # 4. 眼角距离归一化
-            # 使用 Dlib 索引 36 (左外眼角) 和 45 (右外眼角)
-            left_outer, right_outer = lands[36], lands[45] 
+            # 3. 眼角距离归一化
+            left_outer, right_outer = lands[36], lands[45]
             norm_factor = np.linalg.norm(np.array(left_outer) - np.array(right_outer))
-            norm_factor = max(norm_factor, 1e-6) # 避免除以零
+            norm_factor = max(norm_factor, 1e-6)
 
-            # 5. NME
+            # 4. NME
             nme = calculate_nme(pred_point, gt_target_point, norm_factor=norm_factor)
 
-            # 6. 奖励函数: Reward = max(MIN_REWARD, exp(-NME * Alpha_NME))
+            # 5. 奖励
             alpha = Alpha_NME
             R_soft_exp = math.exp(-nme * alpha)
-            current_reward = max(MIN_REWARD, R_soft_exp)
 
-            if math.isnan(current_reward) or math.isinf(current_reward):
-                 current_reward = MIN_REWARD
-                 
-            rewards.append(current_reward)
-        except Exception as e:
-            # 任何解析错误或运行时错误都给予 0.0 奖励
-            rewards.append(0.0) 
+            if math.isnan(R_soft_exp) or math.isinf(R_soft_exp):
+                rewards.append(0.0)
+            else:
+                rewards.append(R_soft_exp)
+        except Exception:
+            rewards.append(0.0)      # 解析失败给 0
+    return rewards
+
+import json
+import re
+
+def format_reward(completions: list[str], **kwargs) -> list[float]:
+    rewards = []
+    for text in completions:
+        # 1. 使用正则表达式匹配并提取 ```json ... ``` 块中的内容
+        # flags=re.S (或 re.DOTALL) 允许 '.' 匹配换行符
+        m = re.search(r'```json\s*(.*?)\s*```', text, flags=re.S)
+        
+        # 2. 如果匹配成功，我们只解析捕获到的 JSON 内容
+        if m:
+            json_text = m.group(1).strip()
+        # 3. 如果没有匹配到 ```json ... ``` 块，则尝试解析原始文本
+        else:
+            json_text = text.strip()
+
+        try:
+            # 尝试加载提取出的文本
+            data = json.loads(json_text)
+            
+            # 您的原始验证逻辑（必须严格 [{"point_2d": [int, int]}]）
+            if (isinstance(data, list) and len(data) == 1 and
+                isinstance(data[0], dict) and
+                data[0].get("point_2d") is not None and
+                len(data[0]["point_2d"]) == 2 and
+                all(isinstance(v, int) for v in data[0]["point_2d"])):
+                rewards.append(1.0)
+            else:
+                rewards.append(0.0)
+        except Exception:
+            # 解析失败（包括 json_text 不是有效 JSON 的情况）
+            rewards.append(0.0)
             
     return rewards
+
+# def format_reward(completions: list[str], **kwargs) -> list[float]:
+#     rewards = []
+    
+#     # 正则表达式用于匹配 <think> 和 <answer> 标签
+#     think_pattern = re.compile(r'<think>.*?</think>', re.DOTALL | re.IGNORECASE)
+#     answer_pattern = re.compile(r'<answer>\s*(.*?)\s*</answer>', re.DOTALL | re.IGNORECASE)
+
+#     for text in completions:
+#         # 1. 检查是否包含 <think>...</think> 标签
+#         has_think = bool(think_pattern.search(text))
+        
+#         # 2. 检查是否包含 <answer>...</answer> 标签并提取内容
+#         answer_match = answer_pattern.search(text)
+#         has_answer = bool(answer_match)
+        
+#         # 如果缺少 <think> 或 <answer>，直接给 0 分
+#         if not has_think or not has_answer:
+#             rewards.append(0.0)
+#             continue
+            
+#         text_inside_answer = answer_match.group(1).strip()
+
+#         # 3. 尝试提取 ```json ... ``` 块中的内容
+#         m = re.search(r'```json\s*(.*?)\s*```', text_inside_answer, flags=re.S)
+        
+#         if m:
+#             json_text = m.group(1).strip()
+#         else:
+#             json_text = text_inside_answer.strip()
+
+#         try:
+#             # 尝试加载提取出的文本
+#             data = json.loads(json_text)
+            
+#             # 验证 JSON 结构：必须严格 [{"point_2d": [int, int]}]
+#             if (isinstance(data, list) and len(data) == 1 and
+#                 isinstance(data[0], dict) and
+#                 data[0].get("point_2d") is not None and
+#                 len(data[0]["point_2d"]) == 2 and
+#                 all(isinstance(v, int) for v in data[0]["point_2d"])):
+#                 rewards.append(1.0) # 格式正确，奖励 1.0
+#             else:
+#                 rewards.append(0.0) # JSON 结构不符合要求
+#         except Exception:
+#             rewards.append(0.0) # JSON 解析失败
+            
+#     return rewards
+
+# def nme_reward(
+#     completions: list[str],          # ← 模型的原始输出 (包含 <think> 和 <answer>)
+#     image: list,               # ← 未使用，但保留以符合接口
+#     gt_landmarks: list,              # 每个元素是 68 点 ndarray
+#     target_index: list[int],         # 每个元素是 int
+#     **kwargs
+# ) -> list[float]:                   # ← 返回列表
+#     rewards = []
+    
+#     # 超参数：保证奖励大于 0.01，避免 log(0) 风险
+#     MIN_REWARD = 0.01
+#     answer_pattern = re.compile(r'<answer>\s*(.*?)\s*</answer>', re.DOTALL | re.IGNORECASE)
+
+#     for comp, lands, idx in zip(completions, gt_landmarks, target_index):
+#         # 默认奖励为 0.0 (不再是惩罚值)
+#         current_reward = 0.0
+        
+#         try:
+#             # 1. 提取 <answer> 标签中的内容
+#             answer_match = answer_pattern.search(comp)
+#             if not answer_match:
+#                 rewards.append(current_reward); continue
+            
+#             text_inside_answer = answer_match.group(1).strip()
+            
+#             # 2. 提取 json (处理是否有 ```json``` 块)
+#             json_match = re.search(r'```json\s*(.*?)\s*```', text_inside_answer, flags=re.S)
+#             if json_match:
+#                 json_str = json_match.group(1).strip()
+#             else:
+#                 json_str = text_inside_answer.strip()
+
+#             parsed_json = json.loads(json_str)
+            
+#             # 严格检查 JSON 结构: [{"point_2d": [int, int]}]
+#             if not (isinstance(parsed_json, list) and len(parsed_json) == 1 and
+#                     isinstance(parsed_json[0], dict) and
+#                     parsed_json[0].get("point_2d") is not None and
+#                     len(parsed_json[0]["point_2d"]) == 2 and
+#                     all(isinstance(v, int) for v in parsed_json[0]["point_2d"])):
+#                 rewards.append(current_reward); continue # JSON 结构不正确，奖励 0.0
+            
+#             pred_point = parsed_json[0]['point_2d']
+
+#             # 3. GT
+#             gt_target_point = lands[idx]
+            
+#             # # draw image with predicted point and gt point for debug
+#             # from PIL import ImageDraw
+#             # draw = ImageDraw.Draw(image[0])
+            
+#             # gt_target_point[0] = int(gt_target_point[0] / 1000 * out_size)
+#             # gt_target_point[1] = int(gt_target_point[1] / 1000 * out_size)
+#             # draw.ellipse(
+#             #     xy=(gt_target_point[0]-2, gt_target_point[1]-2, gt_target_point[0]+2, gt_target_point[1]+2),
+#             #     fill="red", outline="red"
+#             # )
+#             # draw.ellipse(
+#             #     xy=(int(pred_point[0] / 1000 * out_size)-2, int(pred_point[1] / 1000 * out_size)-2, int(pred_point[0] / 1000 * out_size)+2, int(pred_point[1] / 1000 * out_size)+2),
+#             #     fill="blue", outline="blue"
+#             # )
+            
+#             # image[0].save(os.path.join("./model/model_output/", "test.png"))
+
+#             # 4. 眼角距离归一化
+#             # 使用 Dlib 索引 36 (左外眼角) 和 45 (右外眼角)
+#             left_outer, right_outer = lands[36], lands[45] 
+#             norm_factor = np.linalg.norm(np.array(left_outer) - np.array(right_outer))
+#             norm_factor = max(norm_factor, 1e-6) # 避免除以零
+
+#             # 5. NME
+#             nme = calculate_nme(pred_point, gt_target_point, norm_factor=norm_factor)
+
+#             # 6. 奖励函数: Reward = max(MIN_REWARD, exp(-NME * Alpha_NME))
+#             alpha = Alpha_NME
+#             R_soft_exp = math.exp(-nme * alpha)
+#             current_reward = max(MIN_REWARD, R_soft_exp)
+
+#             if math.isnan(current_reward) or math.isinf(current_reward):
+#                  current_reward = MIN_REWARD
+                 
+#             rewards.append(current_reward)
+#         except Exception as e:
+#             # 任何解析错误或运行时错误都给予 0.0 奖励
+#             rewards.append(0.0) 
+            
+#     return rewards
 
 def train_model():
     assert torch.cuda.is_available(), "必须使用CUDA设备！"
