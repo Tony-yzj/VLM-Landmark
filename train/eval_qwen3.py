@@ -15,16 +15,19 @@ from datetime import datetime
 from process_point import smart_resize, convert_to_qwen25vl_format, get_bounding_box, square_crop, global2patch, patch2global, qwen25vl_to_original_points
 
 # model_path = "./model/model_output"
-model_path = "./model"
+model_path = "./model/model_output_qwen3"
 # model_path = "./model/model_real"
 # model_name = "/merged_for_vllm"
-model_name = "/merged_for_vllm"
-# model_name = "/grpo_face_landmark_model"
+# model_name = "/merged_for_vllm"
+model_name = "/face_landmark_model"
 # model_path = ""
 # model_name = "Qwen/Qwen2.5-VL-3B-Instruct"
+dataset_path = "./dataset/ibug"
 
 system_prompt = ""
 out_size = 512
+MAX_NEW_TOKENS = 256
+PCA_DIM = 40
 
 random.seed(13)
 
@@ -48,31 +51,54 @@ FACIAL_LANDMARKS_MAPPING = {
     57: "Lower Lip Center",            
 }
 
+# def generate_grounding_prompt_with_index():
+#     """
+#     随机选择一个语义明确的面部特征点，并生成对应的 Prompt 及其 Dlib 索引。
+    
+#     Returns:
+#         tuple: (prompt_string, dlib_index)
+#     """
+#     # 从字典的键（索引）中随机选择一个
+#     dlib_index = random.choice(list(FACIAL_LANDMARKS_MAPPING.keys()))
+    
+#     # 获取对应的语义名称
+#     selected_landmark = FACIAL_LANDMARKS_MAPPING[dlib_index]
+    
+#     # 通用 Prompt 模板
+#     # 注意：Prompt 本身不包含 index，但函数返回它用于监督
+#     # prompt_template = (
+#     #     f"Point to the **{selected_landmark}** of the human face, "
+#     #     "and output the coordinates in JSON format."
+#     # )
+#     prompt_template = (
+#         f"Point to the **{selected_landmark}** of the human face. "
+#         "Use the viewer's perspective for 'left' and 'right'. "
+#         "You must reply **only** with the exact JSON format below, no extra keys, no explanation:\n"
+#         '```json\n[{"point_2d": [x, y]}]\n```'
+#     )
+    
+#     return prompt_template, dlib_index
+
+# def generate_grounding_prompt_with_index():
+#     """
+#     随机选择一个语义明确的面部特征点，并生成对应的简单 Prompt。
+#     """
+#     dlib_index = random.choice(list(FACIAL_LANDMARKS_MAPPING.keys()))
+#     selected_landmark = FACIAL_LANDMARKS_MAPPING[dlib_index]
+
+#     # 简化 prompt
+#     prompt_template = f"Point to the {selected_landmark} of the human face. Reply only with coordinates x y."
+    
+#     return prompt_template, dlib_index
 def generate_grounding_prompt_with_index():
     """
-    随机选择一个语义明确的面部特征点，并生成对应的 Prompt 及其 Dlib 索引。
-    
-    Returns:
-        tuple: (prompt_string, dlib_index)
+    随机选择一个语义明确的面部特征点，并生成对应的简单 Prompt。
     """
-    # 从字典的键（索引）中随机选择一个
-    dlib_index = random.choice(list(FACIAL_LANDMARKS_MAPPING.keys()))
-    
-    # 获取对应的语义名称
-    selected_landmark = FACIAL_LANDMARKS_MAPPING[dlib_index]
-    
-    # 通用 Prompt 模板
-    # 注意：Prompt 本身不包含 index，但函数返回它用于监督
-    # prompt_template = (
-    #     f"Point to the **{selected_landmark}** of the human face, "
-    #     "and output the coordinates in JSON format."
-    # )
-    prompt_template = (
-        f"Point to the **{selected_landmark}** of the human face. "
-        "Use the viewer's perspective for 'left' and 'right'. "
-        "You must reply **only** with the exact JSON format below, no extra keys, no explanation:\n"
-        '```json\n[{"point_2d": [x, y]}]\n```'
-    )
+    dlib_index = random.randint(0, 67)
+    # selected_landmark = FACIAL_LANDMARKS_MAPPING[dlib_index]
+
+    # 简化 prompt
+    prompt_template = f"Point to the index {dlib_index} of the human face. Reply only with coordinates x y."
     
     return prompt_template, dlib_index
 
@@ -114,7 +140,8 @@ class FaceLandmarkEvaluator:
             dataset = []
             for item in tqdm(metadata, desc="加载数据集", leave=False):
                 try:
-                    image = Image.open(item["image_path"]).convert('RGB')
+                    image_path = os.path.join(dataset_path, item["image_path"])
+                    image = Image.open(image_path).convert('RGB')
                     try:
                         annotation = np.load(item["landmark_path"], allow_pickle=True).item()
                     except Exception as e:
@@ -190,7 +217,7 @@ class FaceLandmarkEvaluator:
                         "width":new_width,
                         "height":new_height,
                         "conversations": conversations,
-                        "image_path": item["image_path"]  # 保存路径用于错误分析
+                        "image_path": image_path  # 保存路径用于错误分析
                     })
                 except Exception as e:
                     self.log(f"加载数据错误 {item.get('image_path', '未知')}: {str(e)}")
@@ -465,7 +492,7 @@ class FaceLandmarkEvaluator:
                 
         return -1
 
-    def evaluate(self, temperature=0.1, max_new_tokens=256, save_errors=False, output_dir="./eval_results"):
+    def evaluate(self, temperature=0.1, max_new_tokens=MAX_NEW_TOKENS, save_errors=False, output_dir="./eval_results"):
         """
         评估模型性能
         
@@ -537,7 +564,7 @@ class FaceLandmarkEvaluator:
                 with torch.no_grad():
                     outputs = self.model.generate(
                     **inputs,
-                    max_new_tokens=60
+                    max_new_tokens=max_new_tokens
                     )
                 
                 generated_ids_trimmed = [
@@ -800,7 +827,7 @@ def real_eval():
     
     evaluator = FaceLandmarkEvaluator(
         model_path=model_path + model_name,
-        eval_meta_path="./dataset/ibug/eval.json",
+        eval_meta_path=os.path.join(dataset_path, "eval.json"),
         target=[48]
     )
     

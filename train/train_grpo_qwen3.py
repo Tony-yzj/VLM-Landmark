@@ -25,8 +25,9 @@ torch.serialization.add_safe_globals([np.core.multiarray._reconstruct])
 SFT_MODEL_PATH = "./model/model_output_qwen3_reallybetter/face_landmark_model"
 GRPO_OUTPUT_DIR = "./model/model_output/output"
 DATASET_ROOT = "./dataset/ibug"
-model_name = "Qwen/Qwen3-VL-4B-Instruct" 
+# model_name = "Qwen/Qwen3-VL-4B-Instruct"
 # model_name = "Qwen/Qwen2.5-VL-3B-Instruct"
+model_name = "Qwen/Qwen3-VL-8B-Instruct"
 
 # ------------------ 超参数 --------------------
 BATCH_SIZE = 4  # 根据显存调整
@@ -250,6 +251,19 @@ def calculate_nme(pred_point: List[int],
     nme = error / norm_factor
     return nme
 
+THINK_RE = re.compile(r'<think>.*?</think>', re.DOTALL | re.IGNORECASE)
+ANSWER_RE = re.compile(r'<answer>\s*(.*?)\s*</answer>', re.DOTALL | re.IGNORECASE)
+
+def _extract_json_from_answer(text: str) -> str | None:
+    match = ANSWER_RE.search(text)
+    if not match:
+        return None
+    answer_text = match.group(1).strip()
+    m = re.search(r'```json\s*(.*?)\s*```', answer_text, flags=re.S)
+    if m:
+        return m.group(1).strip()
+    return answer_text
+
 def nme_reward(
     completions: list[str],          # ← 改为列表
     gt_landmarks: list,              # 每个元素是 68 点 ndarray
@@ -259,15 +273,10 @@ def nme_reward(
     rewards = []
     for comp, lands, idx in zip(completions, gt_landmarks, target_index):
         try:
-            # 1. 提取json
-            if "```json" in comp:   
-                m = re.search(r'```json(.*?)```', comp, flags=re.S)
-                if not m:
-                    rewards.append(0.0); continue
-                json_str = m.group(1).strip()
-            else:
-                json_str = comp.strip()
-            
+            json_str = _extract_json_from_answer(comp)
+            if json_str is None:
+                rewards.append(0.0); continue
+
             parsed_json = json.loads(json_str)
             pred_point = parsed_json[0]['point_2d']
 
@@ -300,22 +309,19 @@ import re
 def format_reward(completions: list[str], **kwargs) -> list[float]:
     rewards = []
     for text in completions:
-        # 1. 使用正则表达式匹配并提取 ```json ... ``` 块中的内容
-        # flags=re.S (或 re.DOTALL) 允许 '.' 匹配换行符
-        m = re.search(r'```json\s*(.*?)\s*```', text, flags=re.S)
-        
-        # 2. 如果匹配成功，我们只解析捕获到的 JSON 内容
-        if m:
-            json_text = m.group(1).strip()
-        # 3. 如果没有匹配到 ```json ... ``` 块，则尝试解析原始文本
-        else:
-            json_text = text.strip()
+        # 强制 think/answer 标签，进入“thinking mode”
+        if THINK_RE.search(text) is None or ANSWER_RE.search(text) is None:
+            rewards.append(0.0)
+            continue
+
+        json_text = _extract_json_from_answer(text)
+        if json_text is None:
+            rewards.append(0.0)
+            continue
 
         try:
-            # 尝试加载提取出的文本
             data = json.loads(json_text)
-            
-            # 您的原始验证逻辑（必须严格 [{"point_2d": [int, int]}]）
+            # 必须严格 [{"point_2d": [int, int]}]
             if (isinstance(data, list) and len(data) == 1 and
                 isinstance(data[0], dict) and
                 data[0].get("point_2d") is not None and
@@ -325,9 +331,7 @@ def format_reward(completions: list[str], **kwargs) -> list[float]:
             else:
                 rewards.append(0.0)
         except Exception:
-            # 解析失败（包括 json_text 不是有效 JSON 的情况）
             rewards.append(0.0)
-            
     return rewards
 
 # def format_reward(completions: list[str], **kwargs) -> list[float]:

@@ -33,10 +33,10 @@ model_name = "Qwen/Qwen3-VL-4B-Instruct"  # 使用Qwen3-VL-4B模型
 BATCH_SIZE = 1  # 根据显存调整
 NUM_EPOCHS = 10
 LEARNING_RATE = 1e-5
-MAX_LENGTH = 1024
+MAX_LENGTH = 512
 WINDOW_SIZE = 14
 IMAGE_SIZE = 448  # 必须与Qwen-VL输入尺寸一致
-SAMPLES_PER_IMAGE = 4
+SAMPLES_PER_IMAGE = 8
 out_size = 512
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 processor = AutoProcessor.from_pretrained(model_name, use_fast=True, local_files_only=True)
@@ -79,37 +79,49 @@ FACIAL_LANDMARKS_MAPPING = {
     57: "Lower Lip Center",            
 }
 
+# def generate_grounding_prompt_with_index():
+#     """
+#     随机选择一个语义明确的面部特征点，并生成对应的 Prompt 及其 Dlib 索引。
+    
+#     Returns:
+#         tuple: (prompt_string, dlib_index)
+#     """
+#     # 从字典的键（索引）中随机选择一个
+#     dlib_index = random.choice(list(FACIAL_LANDMARKS_MAPPING.keys()))
+    
+#     # 获取对应的语义名称
+#     selected_landmark = FACIAL_LANDMARKS_MAPPING[dlib_index]
+    
+#     # 通用 Prompt 模板
+#     # 注意：Prompt 本身不包含 index，但函数返回它用于监督
+#     # prompt_template = (
+#     #     f"Point to the **{selected_landmark}** of the human face, "
+#     #     "and output the coordinates in JSON format."
+#     # )
+#     prompt_template = (
+#         f"Point to the **{selected_landmark}** of the human face. "
+#         "Use the viewer's perspective for 'left' and 'right'. "
+#         "You must reply **only** with the exact JSON format below, no extra keys, no explanation:\n"
+#         '```json\n[{"point_2d": [x, y]}]\n```'
+#     )
+#     # prompt_template = (
+#     #     f"Point to the **{selected_landmark}** of the human face. "
+#     #     "Use the viewer's perspective for 'left' and 'right'. "
+#     #     f"You must reply **only** with the coordinate sequence in the format: "
+#     #     f"{LOC_START_TOKEN} [LOC_X] [LOC_Y] {LOC_END_TOKEN} (X, Y are integers from 0 to {N_POS})."
+#     # )
+    
+#     return prompt_template, dlib_index
+
 def generate_grounding_prompt_with_index():
     """
-    随机选择一个语义明确的面部特征点，并生成对应的 Prompt 及其 Dlib 索引。
-    
-    Returns:
-        tuple: (prompt_string, dlib_index)
+    随机选择一个语义明确的面部特征点，并生成对应的简单 Prompt。
     """
-    # 从字典的键（索引）中随机选择一个
     dlib_index = random.choice(list(FACIAL_LANDMARKS_MAPPING.keys()))
-    
-    # 获取对应的语义名称
     selected_landmark = FACIAL_LANDMARKS_MAPPING[dlib_index]
-    
-    # 通用 Prompt 模板
-    # 注意：Prompt 本身不包含 index，但函数返回它用于监督
-    # prompt_template = (
-    #     f"Point to the **{selected_landmark}** of the human face, "
-    #     "and output the coordinates in JSON format."
-    # )
-    prompt_template = (
-        f"Point to the **{selected_landmark}** of the human face. "
-        "Use the viewer's perspective for 'left' and 'right'. "
-        "You must reply **only** with the exact JSON format below, no extra keys, no explanation:\n"
-        '```json\n[{"point_2d": [x, y]}]\n```'
-    )
-    # prompt_template = (
-    #     f"Point to the **{selected_landmark}** of the human face. "
-    #     "Use the viewer's perspective for 'left' and 'right'. "
-    #     f"You must reply **only** with the coordinate sequence in the format: "
-    #     f"{LOC_START_TOKEN} [LOC_X] [LOC_Y] {LOC_END_TOKEN} (X, Y are integers from 0 to {N_POS})."
-    # )
+
+    # 简化 prompt
+    prompt_template = f"Point to the {selected_landmark} of the human face. Reply only with coordinates x y."
     
     return prompt_template, dlib_index
 
@@ -148,7 +160,7 @@ def prepare_dataset(metadata_path):
     for item in metadata:
         cnt += 1
         # 加载图像
-        image_path = item["image_path"]
+        image_path = os.path.join(DATASET_ROOT, item["image_path"])
         if not os.path.exists(image_path):
             continue
             
@@ -219,6 +231,7 @@ def prepare_dataset(metadata_path):
             # responce = f"```json\n[\n\t{{\"point_2d\": [{landmarks[target_index][0]},{landmarks[target_index][1]}], \"label\": \"{FACIAL_LANDMARKS_MAPPING[target_index]}\"}}\n]\n```"
             # responce = f"```json\n[\n\t{{\"point_2d\": [{landmarks[48][0]},{landmarks[48][1]}], \"label\": \"mouth corners of the human face\"}},\n\t{{\"point_2d\": [{new_landmarks[54][0]},{new_landmarks[54][1]}], \"label\": \"mouth corners of the human face\"}}\n]\n```"
             responce = f"```json\n[\n\t{{\"point_2d\": [{landmarks[target_index][0]},{landmarks[target_index][1]}]}}\n]\n```"
+            responce = f"{landmarks[target_index][0]} {landmarks[target_index][1]}"
             # 构建训练样本
             sample = {
                 "image": image_path,
@@ -255,7 +268,7 @@ def prepare_dataset(metadata_path):
 
 # ------------------ 数据集类 ------------------
 class FaceDataset(Dataset):
-    def __init__(self, meta_path, processor, max_length=1024):
+    def __init__(self, meta_path, processor, max_length=MAX_LENGTH):
         self.dataset = prepare_dataset(meta_path)
         assert len(self.dataset) > 0, "数据集不能为空，检查metadata.json或npy文件路径"
         self.processor = processor
