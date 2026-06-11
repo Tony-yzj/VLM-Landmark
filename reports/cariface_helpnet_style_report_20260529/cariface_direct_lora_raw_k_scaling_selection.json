@@ -1,0 +1,48 @@
+{
+  "metric": "NME percent on fixed test40. Raw uses source aug_r32 detailed eval and is affine-projected for visualization; K100-K1000 use p025 flip2 median caches.",
+  "columns": [
+    "Raw",
+    "K100",
+    "K200",
+    "K400",
+    "K1000"
+  ],
+  "items": [
+    {
+      "image_path": "images/e16cf17c1382eabb1795c8e2f8970ab7.jpg",
+      "Raw": 16.184,
+      "K100": 9.6736,
+      "K200": 9.4385,
+      "K400": 9.1483,
+      "K1000": 7.7621,
+      "delta_Raw_to_K1000": 8.4219
+    },
+    {
+      "image_path": "images/fea6b8a9d9438dfd8d7ea27adc0da499.jpg",
+      "Raw": 14.9073,
+      "K100": 10.0075,
+      "K200": 9.554,
+      "K400": 8.6034,
+      "K1000": 8.2281,
+      "delta_Raw_to_K1000": 6.6792
+    },
+    {
+      "image_path": "images/f744a7f9ab4d7f49ccafb5dc74d7fabf.jpg",
+      "Raw": 14.168,
+      "K100": 9.6209,
+      "K200": 9.1144,
+      "K400": 8.5519,
+      "K1000": 8.8252,
+      "delta_Raw_to_K1000": 5.3428
+    },
+    {
+      "image_path": "images/c15fb3b5d304d091628b48279890bde3.jpg",
+      "Raw": 11.3882,
+      "K100": 8.1785,
+      "K200": 7.9807,
+      "K400": 7.9453,
+      "K1000": 7.5943,
+      "delta_Raw_to_K1000": 3.7939
+    }
+  ]
+}

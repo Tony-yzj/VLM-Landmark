@@ -1,0 +1,104 @@
+{
+  "source_run": "selector_diagrules_template_eval2_20260427_220502",
+  "source_summary": "train/thinking-test/runs/selector_diagrules_template_eval2_20260427_220502/summary.json",
+  "policy_mode": "diagnosis_rules",
+  "num_cases": 2,
+  "cases": [
+    {
+      "case_id": "case_01",
+      "image_src": "/mnt/d/yzj/DeepSeek-R1/finetune/dataset/ibug/helen/trainset/169346774_2.jpg",
+      "image_copy": "reports/diagnosis_cases_20260427_223514/images/case_01_169346774_2.jpg",
+      "nme": 0.050782927490942466,
+      "status": "ok",
+      "diagnosis": {
+        "pose": "left_yaw",
+        "crop_status": "tight",
+        "boundary_risk": "medium",
+        "symmetry_risk": "medium",
+        "hard_regions": [
+          "jaw",
+          "brow",
+          "eyes",
+          "nose",
+          "mouth"
+        ],
+        "recommended_thoughts": [
+          "context_expansion",
+          "symmetry_check",
+          "scale_probe",
+          "shift_probe",
+          "upper_face_probe",
+          "lower_face_probe"
+        ]
+      },
+      "selected_views": [
+        "p025_b_f0",
+        "p025_b_f1",
+        "p030_b_f0",
+        "p020_b_f0",
+        "p020_b_f1",
+        "p030_b_f1"
+      ],
+      "aggregate_choice": "median_nearest_half_hybrid+blend_smooth_jawbrow",
+      "extra_used": [
+        "p020_b_f0",
+        "p020_b_f1",
+        "p030_b_f1"
+      ],
+      "core_views": [
+        "p025_b_f0",
+        "p025_b_f1",
+        "p030_b_f0"
+      ],
+      "selector_output": "{\n  \"pose\": \"left_yaw\",\n  \"crop_status\": \"tight\",\n  \"boundary_risk\": \"medium\",\n  \"symmetry_risk\": \"medium\",\n  \"hard_regions\": [\"jaw\",\"brow\",\"eyes\",\"nose\",\"mouth\"],\n  \"recommended_thoughts\": [\n    \"context_expansion\",\n    \"symmetry_check\",\n    \"scale_probe\",\n    \"shift_probe\",\n    \"upper_face_probe\",\n    \"lower_face_probe\"\n  ]\n}"
+    },
+    {
+      "case_id": "case_02",
+      "image_src": "/mnt/d/yzj/DeepSeek-R1/finetune/dataset/ibug/helen/trainset/2167874246_1_mirror.jpg",
+      "image_copy": "reports/diagnosis_cases_20260427_223514/images/case_02_2167874246_1_mirror.jpg",
+      "nme": 0.039001205640623204,
+      "status": "ok",
+      "diagnosis": {
+        "pose": "left_yaw",
+        "crop_status": "tight",
+        "boundary_risk": "medium",
+        "symmetry_risk": "medium",
+        "hard_regions": [
+          "jaw",
+          "brow",
+          "eyes",
+          "nose",
+          "mouth"
+        ],
+        "recommended_thoughts": [
+          "context_expansion",
+          "symmetry_check",
+          "scale_probe",
+          "shift_probe",
+          "upper_face_probe",
+          "lower_face_probe"
+        ]
+      },
+      "selected_views": [
+        "p025_b_f0",
+        "p025_b_f1",
+        "p030_b_f0",
+        "p020_b_f0",
+        "p020_b_f1",
+        "p030_b_f1"
+      ],
+      "aggregate_choice": "median_nearest_half_hybrid+blend_smooth_jawbrow",
+      "extra_used": [
+        "p020_b_f0",
+        "p020_b_f1",
+        "p030_b_f1"
+      ],
+      "core_views": [
+        "p025_b_f0",
+        "p025_b_f1",
+        "p030_b_f0"
+      ],
+      "selector_output": "{\n  \"pose\": \"left_yaw\",\n  \"crop_status\": \"tight\",\n  \"boundary_risk\": \"medium\",\n  \"symmetry_risk\": \"medium\",\n  \"hard_regions\": [\"jaw\",\"brow\",\"eyes\",\"nose\",\"mouth\"],\n  \"recommended_thoughts\": [\n    \"context_expansion\",\n    \"symmetry_check\",\n    \"scale_probe\",\n    \"shift_probe\",\n    \"upper_face_probe\",\n    \"lower_face_probe\"\n  ]\n}"
+    }
+  ]
+}

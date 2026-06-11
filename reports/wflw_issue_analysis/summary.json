@@ -1,0 +1,78 @@
+{
+  "status_counts": {
+    "partial": 37,
+    "over": 10,
+    "complete": 2,
+    "error": 1
+  },
+  "top_detected_counts": [
+    [
+      97,
+      5
+    ],
+    [
+      92,
+      4
+    ],
+    [
+      91,
+      3
+    ],
+    [
+      89,
+      3
+    ],
+    [
+      90,
+      3
+    ],
+    [
+      81,
+      2
+    ],
+    [
+      98,
+      2
+    ],
+    [
+      101,
+      2
+    ],
+    [
+      83,
+      2
+    ],
+    [
+      85,
+      2
+    ],
+    [
+      94,
+      2
+    ],
+    [
+      93,
+      1
+    ],
+    [
+      71,
+      1
+    ],
+    [
+      87,
+      1
+    ],
+    [
+      103,
+      1
+    ]
+  ],
+  "valid_nme_count": 2,
+  "mean_nme_valid_only": 0.24213778072470865,
+  "example_tags": [
+    "complete_best",
+    "complete_worst",
+    "partial_97",
+    "over_max"
+  ]
+}

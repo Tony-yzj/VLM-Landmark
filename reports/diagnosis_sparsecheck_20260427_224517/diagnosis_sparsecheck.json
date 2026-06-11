@@ -1,0 +1,98 @@
+{
+  "run": "selector_diagrules_sparsecheck_eval1_20260427_224049",
+  "summary": "train/thinking-test/runs/selector_diagrules_sparsecheck_eval1_20260427_224049/summary.json",
+  "item": {
+    "idx": 1,
+    "image_path": "/mnt/d/yzj/DeepSeek-R1/finetune/dataset/ibug/helen/trainset/169346774_2.jpg",
+    "status": "ok",
+    "selected_views": [
+      "p025_b_f0",
+      "p025_b_f1",
+      "p030_b_f0",
+      "p020_b_f1"
+    ],
+    "used_views": [
+      "p025_b_f0",
+      "p025_b_f1",
+      "p030_b_f0",
+      "p020_b_f1"
+    ],
+    "num_selected": 4,
+    "num_used": 4,
+    "nme": 0.056952647310234215,
+    "single_nmes": [
+      {
+        "view_key": "p025_b_f0",
+        "nme": 0.09571077792973938
+      },
+      {
+        "view_key": "p025_b_f1",
+        "nme": 0.054738651747755926
+      },
+      {
+        "view_key": "p030_b_f0",
+        "nme": 0.09218192272572984
+      },
+      {
+        "view_key": "p020_b_f1",
+        "nme": 0.049166639721822655
+      }
+    ],
+    "single_preds": null,
+    "quality_scores": null,
+    "true_landmarks": null,
+    "norm_factor": null,
+    "final_choice": "aggregate",
+    "selector_output": "{\n  \"pose\": \"left_yaw\",\n  \"crop_status\": \"tight\",\n  \"boundary_risk\": \"medium\",\n  \"symmetry_risk\": \"low\",\n  \"hard_regions\": [\"mouth\",\"eyes\"],\n  \"recommended_thoughts\": [\"shift_probe\",\"upper_face_probe\"]\n}",
+    "selector_new_tokens": 63,
+    "parse_trace": {
+      "source": "diagnosis_rules",
+      "core_views": [
+        "p025_b_f0",
+        "p025_b_f1",
+        "p030_b_f0"
+      ],
+      "extra_ranked": [
+        {
+          "view_key": "p020_b_f1",
+          "reason": "shift_probe"
+        },
+        {
+          "view_key": "p030_b_f1",
+          "reason": "shift_probe"
+        }
+      ],
+      "extra_used": [
+        "p020_b_f1"
+      ],
+      "strong_global": true,
+      "hard_raw": [
+        "eyes",
+        "mouth"
+      ],
+      "recommended_raw": [
+        "shift_probe",
+        "upper_face_probe"
+      ],
+      "diagnosis": {
+        "pose": "left_yaw",
+        "crop_status": "tight",
+        "boundary_risk": "medium",
+        "symmetry_risk": "low",
+        "hard_regions": [
+          "mouth",
+          "eyes"
+        ],
+        "recommended_thoughts": [
+          "shift_probe",
+          "upper_face_probe"
+        ]
+      },
+      "aggregate_mode": "median_nearest_half_hybrid",
+      "postprocess": "blend_smooth_jawbrow"
+    },
+    "aggregate_choice": "median_nearest_half_hybrid+blend_smooth_jawbrow",
+    "aggregate_dispersion": 0.051282176547805,
+    "elapsed_sec": 128.89357352256775
+  }
+}
