@@ -1,0 +1,1805 @@
+{
+  "system_prompt": "You are a visual diagnosis controller for cross-domain face landmark aggregation.\nInspect one face image and output JSON only. Do not output landmark coordinates.\nThe downstream deterministic executor will convert visible risks and shape diagnosis into aggregation actions.\nAllowed keys: pose,crop_status,appearance_risk,boundary_risk,symmetry_risk,visible_difficult_parts,caricature_shape_risk,deformation_types.\nAllowed pose: frontal,left_yaw,right_yaw,large_yaw.\nAllowed crop_status: normal,tight,loose,shifted.\nAllowed risk values: low,medium,high.\nAllowed visible_difficult_parts: jaw,brow,nose,eyes,mouth.\nAllowed deformation_types: elongated_chin,wide_mouth,large_open_mouth,wide_jaw,compressed_upper_face,asymmetric_face,oversized_nose.\nUse caricature_shape_risk high only for clear geometric exaggeration, not for normal pose/crop difficulty.\n",
+  "examples": [
+    {
+      "split": "train",
+      "image_path": "helen/trainset/129647068_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2204502578_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2945302269_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2398691129_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2397898535_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0836.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "afw/3363054468_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2705102720_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0065.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0451.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "afw/174692320_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"large_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1425648903_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 4
+    },
+    {
+      "split": "train",
+      "image_path": "afw/4082680322_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2650258108_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0330.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"nose\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0121.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2680057771_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "afw/4555082379_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2244553371_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2286982317_2.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0113.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0775.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/155338254_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "afw/899545263_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0492.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"tight\", \"appearance_risk\": \"high\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"eyes\", \"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 11
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2620035751_8.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1961032923_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1308054912_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2720296828_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/245801293_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"tight\", \"appearance_risk\": \"high\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 12
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2264901367_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0450.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/166874696_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/218904413_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"tight\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 8
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0827.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0093.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"large_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2064537523_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2065218949_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "afw/3576294411_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2453927669_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2083053412_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "afw/79378097_4.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2202089258_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"tight\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0048.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0512.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "afw/342149506_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0460.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"tight\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2402745714_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1224500832_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0511.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2352534555_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2344899163_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0019.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2397891757_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"eyes\", \"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 9
+    },
+    {
+      "split": "train",
+      "image_path": "afw/18489332_5.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1427742925_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"tight\", \"appearance_risk\": \"high\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"eyes\", \"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 11
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2939104600_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1962410129_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 3
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0210.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "afw/2239710476_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1525918600_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 3
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2869939639_3.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2416614295_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"mouth\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 9
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2405801774_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0631.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"tight\", \"appearance_risk\": \"high\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 12
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1012675629_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"tight\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"eyes\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 8
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0347.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1356888436_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2658697087_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"eyes\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "afw/1634816_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2595390660_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2583560347_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2104329024_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"tight\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 4
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0457.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2567215951_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 3
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0057.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 3
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/13789611_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2385787737_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/271207560_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2058725932_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"mouth\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 9
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2085165542_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"nose\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/206907073_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 3
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/118736733_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"mouth\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 9
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2875351769_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 8
+    },
+    {
+      "split": "train",
+      "image_path": "afw/3729198156_5.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2208472833_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0644.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/16422719_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"mouth\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 9
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/106348540_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"tight\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 8
+    },
+    {
+      "split": "train",
+      "image_path": "afw/14424972_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2553304295_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2939107478_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0142.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"tight\", \"appearance_risk\": \"high\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 12
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/118471529_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2759169934_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 4
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2598283337_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2082180458_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"tight\", \"appearance_risk\": \"high\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 11
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/107635070_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2398431338_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2544306273_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2241609352_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2386587221_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"eyes\", \"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 9
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0584.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2362828916_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"eyes\", \"nose\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 9
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0421.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"tight\", \"appearance_risk\": \"high\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 9
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0795.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/103770709_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"tight\", \"appearance_risk\": \"high\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 9
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2477515529_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0651.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"large_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2355375119_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1384775111_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"tight\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 8
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2794843471_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2822983493_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/20301003_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2527922253_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"tight\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"nose\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 8
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0202.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2514843771_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2719473317_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2908244346_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"eyes\", \"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 9
+    },
+    {
+      "split": "train",
+      "image_path": "afw/442743156_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"tight\", \"appearance_risk\": \"high\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"nose\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 12
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2553305603_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2343665394_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0550.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 9
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0650.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0262.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2495650350_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/166033328_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2497670922_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0639.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"large_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0502.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"tight\", \"appearance_risk\": \"high\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"nose\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 9
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2546411220_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2325274893_2.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2497978188_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/161868885_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"large_yaw\", \"crop_status\": \"tight\", \"appearance_risk\": \"high\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 12
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0715.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0122.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1129801707_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"tight\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"eyes\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 8
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2942906283_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2212956363_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2406130609_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2560341685_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2547890471_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/143950153_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "afw/4239974048_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2688246368_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"tight\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"mouth\", \"nose\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 8
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2229778733_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2065219235_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0633.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"large_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2720297592_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "afw/40014967_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2083040467_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 4
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0454.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2533685677_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1800576628_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2707644111_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2385322025_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0495.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0778.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2502797758_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1242475639_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2570952491_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "afw/442651885_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"tight\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/168907806_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"tight\", \"appearance_risk\": \"high\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 12
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/143588896_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2106011059_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2182951022_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1223190031_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"tight\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 8
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2165528796_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"eyes\", \"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 9
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2622481529_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2365877276_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"tight\", \"appearance_risk\": \"high\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 9
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0423.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"nose\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0076.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "afw/5083671561_3.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0601.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"large_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0700.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"large_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1962577879_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/151905797_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2691986791_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0368.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "afw/4337161543_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"tight\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"eyes\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 8
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2780104878_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 4
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1402640447_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2551561993_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2164761297_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2595847708_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"low\", \"boundary_risk\": \"low\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "clean",
+      "label_source": "manual_jawbrow_diagnosis_v2",
+      "source_score": 0
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2618115520_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/202516196_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2529559836_2.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "afw/4538917191_17.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"eyes\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/218904494_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/1019068877_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/250351361_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"low\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 3
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2378246248_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 5
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2890964494_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "afw/3504938758_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 10
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/167671232_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"frontal\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "lfpw/trainset/image_0648.png",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"left_yaw\", \"crop_status\": \"tight\", \"appearance_risk\": \"high\", \"boundary_risk\": \"high\", \"symmetry_risk\": \"high\", \"visible_difficult_parts\": [\"jaw\", \"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 12
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2101754919_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"mouth\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    },
+    {
+      "split": "train",
+      "image_path": "helen/trainset/2106789492_1.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"jaw\", \"nose\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 7
+    },
+    {
+      "split": "train",
+      "image_path": "afw/4856974482_2.jpg",
+      "prompt": "Inspect the face image directly before landmark aggregation.\nReturn JSON only with pose, crop_status, appearance_risk, boundary_risk, symmetry_risk, visible_difficult_parts, caricature_shape_risk, deformation_types. Do not predict landmarks.",
+      "target": "{\"pose\": \"right_yaw\", \"crop_status\": \"normal\", \"appearance_risk\": \"medium\", \"boundary_risk\": \"medium\", \"symmetry_risk\": \"medium\", \"visible_difficult_parts\": [\"eyes\"], \"caricature_shape_risk\": \"low\", \"deformation_types\": []}",
+      "best_action": "hard",
+      "label_source": "v9_hard_diagnosis_v2",
+      "source_score": 6
+    }
+  ]
+}

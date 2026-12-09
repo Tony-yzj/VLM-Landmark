@@ -48,17 +48,11 @@ def convert_to_qwen25vl_format(points, orig_height, orig_width, factor=28, min_p
 
 def qwen25vl_to_original_points(resized_points, orig_height, orig_width,
                                 factor=28, min_pixels=56*56, max_pixels=14*14*4*1280):
-    """
-    将 Qwen-VL 格式坐标还原到原图坐标系
-    参数
-    ----
-    resized_points: list[tuple(int, int)]  经过 smart_resize 后的坐标
-    orig_height, orig_width: int           原图尺寸
-    factor/min_pixels/max_pixels: 同正过程
-    返回
-    ----
-    list[tuple(int, int)]  原图坐标
-    """
+    """Map Qwen-VL coordinates back to the original image.
+
+    Supply coordinates after smart_resize, the original height and width,
+    and the same resize factor and pixel limits used for the forward transform.
+    The result is a list of integer coordinate pairs in the original image."""
     new_height, new_width = smart_resize(orig_height, orig_width,
                                          factor, min_pixels, max_pixels)
     scale_w = orig_width / new_width
@@ -68,7 +62,7 @@ def qwen25vl_to_original_points(resized_points, orig_height, orig_width,
     for x_new, y_new in resized_points:
         x = round(x_new * scale_w)
         y = round(y_new * scale_h)
-        #  clamp 到原图边界
+        # Clamp to the original image bounds.
         x = max(0, min(x, orig_width - 1))
         y = max(0, min(y, orig_height - 1))
         orig_points.append((x, y))
@@ -123,77 +117,68 @@ def get_specific_bbox(gt_landmarks, target_idx, is_expand = False, image = None,
         bbox_final = (x_min, y_min, x_max, y_max)
     return (x_min, y_min, x_max, y_max)
 
-# ---------- crop & 坐标映射工具 ----------
+# ---------- Cropping and coordinate transforms ----------
 def square_crop(img, bbox, pad=0.25, out_size=256):
-    """
-    bbox: [xmin, ymin, xmax, ymax] 原图坐标
-    return: 正方形 patch, 新坐标偏移 + 缩放因子
-    """
+    """Crop a square patch from an original-image bounding box.
+
+    Pass the box as [xmin, ymin, xmax, ymax]. Return the resized patch,
+    its top-left offset in the original image, and its original side length."""
     x1, y1, x2, y2 = bbox
     cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
     s = round(max(x2 - x1, y2 - y1) * (1 + pad))
     nx1, ny1 = round(cx - s/2), round(cy - s/2)
-    # 防越界
-    nx1, ny1 = max(0, nx1), max(0, ny1)
+    # Shift the square back inside the image when possible.  PIL pads
+    # out-of-image crop regions with black pixels, which creates artificial
+    # borders that hurt landmark training and evaluation.
+    w, h = img.size
+    if s <= w:
+        nx1 = min(max(0, nx1), w - s)
+    else:
+        nx1 = 0
+    if s <= h:
+        ny1 = min(max(0, ny1), h - s)
+    else:
+        ny1 = 0
     nx2, ny2 = nx1 + s, ny1 + s
     patch = img.crop((nx1, ny1, nx2, ny2)).resize((out_size, out_size), Image.BILINEAR)
-    return patch, nx1, ny1, s          # 返回偏移 & 缩放供坐标映射
+    return patch, nx1, ny1, s          # Return the offset and scale for coordinate transforms.
 
 
 def global2patch(pts, nx1, ny1, scale, out_size=256):
-    """把原图坐标映射到 patch 坐标系"""
+    """Map original-image points into the square crop."""
     pts = np.array(pts, dtype=np.float32)
     pts[:, 0] = (pts[:, 0] - nx1) / scale * out_size
     pts[:, 1] = (pts[:, 1] - ny1) / scale * out_size
-    # assert np.all(pts >= -1) and np.all(pts <= 257), "坐标映射后超出边界"
+    # assert np.all(pts >= -1) and np.all(pts <= 257), "Mapped coordinates are out of bounds"
     return np.round(pts).astype(int).tolist()
 
 def patch2global(pts_patch, nx1, ny1, scale):
-    """
-    将 patch 坐标系下的点还原到原图坐标系
-    参数
-    ----
-    pts_patch: (N,2)  list/array  patch 内坐标（0~256 或 0~out_size）
-    nx1, ny1 : float   crop 框左上角在原图的位置（由 square_crop 返回）
-    scale    : float   原图 crop 框边长（同 square_crop 返回）
-    返回
-    ----
-    (N,2)  float32  原图坐标
-    """
+    """Map square-crop points into the original image.
+
+    pts_patch contains the crop coordinates. nx1 and ny1 give the original
+    position of the crop's top-left corner, and scale gives its side length.
+    The last three values come from square_crop."""
     pts = np.array(pts_patch, dtype=np.float32)
-    # 先缩放回实际边长
+    # Rescale coordinates to the original crop size.
     pts[:, 0] = pts[:, 0] / 256.0 * scale + nx1
     pts[:, 1] = pts[:, 1] / 256.0 * scale + ny1
     return np.round(pts).astype(int).tolist()
 
 def simple_crop(img, bbox):
-    """
-    简单裁剪 bbox 区域
-    bbox: [xmin, ymin, xmax, ymax] 原图坐标
-    return: 裁剪 patch
-    """
+    """Crop the bounding box given as [xmin, ymin, xmax, ymax] in original pixels."""
     x1, y1, x2, y2 = bbox
     patch = img.crop((x1, y1, x2, y2))
     return patch
 
 def simple_global2patch(pts, x1, y1):
-    """把原图坐标映射到简单裁剪的 patch 坐标系"""
+    """Map original-image coordinates into a crop by subtracting its offset."""
     pts = np.array(pts, dtype=np.float32)
     pts[:, 0] = pts[:, 0] - x1
     pts[:, 1] = pts[:, 1] - y1
     return np.round(pts).astype(int).tolist()
 
 def simple_patch2global(pts_patch, x1, y1):
-    """
-    将简单裁剪的 patch 坐标系下的点还原到原图坐标系
-    参数
-    ----
-    pts_patch: (N,2)  list/array  patch 内坐标
-    x1, y1   : float   crop 框左上角在原图的位置
-    返回
-    ----
-    (N,2)  float32  原图坐标
-    """
+    """Map crop coordinates back to the original image by adding its offset."""
     pts = np.array(pts_patch, dtype=np.float32)
     pts[:, 0] = pts[:, 0] + x1
     pts[:, 1] = pts[:, 1] + y1
