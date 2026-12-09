@@ -1,4 +1,35 @@
-# VLMark
+<h1 align="center">VLMark</h1>
+
+<p align="center">
+  <strong>Vision-Language Guided Geometry Grounding for Cross-Domain Facial Landmark Detection</strong>
+</p>
+
+<p align="center">
+  <a href="#results">Results</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#dataset-downloads">Datasets</a> ·
+  <a href="#checkpoints">Checkpoints</a> ·
+  <a href="#citation">Citation</a>
+</p>
+
+<p align="center">
+  <a href="assets/vlmark-teaser.png">
+    <img src="assets/vlmark-teaser.png" width="820" alt="VLMark teaser showing how VLM geometry helps a frozen landmark detector refine facial landmarks on artwork and caricatures">
+  </a>
+</p>
+
+VLMark improves facial landmark localization under domain shift. It uses geometry from a source-trained vision-language model to guide a frozen detector and refines selected landmarks with direction-aware heatmap decoding. The cross-domain experiments use 300W supervision without target-domain fine-tuning.
+
+## Results
+
+| Method | ArtFace | CariFace | FSW |
+| --- | ---: | ---: | ---: |
+| STAR | 4.41 | 8.02 | 3.52 |
+| VLMark + STAR | **3.88** | **7.14** | **3.36** |
+
+Outer-eye normalized mean error (NME, %). Lower is better. Both rows use the same frozen STAR weights.
+
+## Quick start
 
 | Directory | Entry point |
 | --- | --- |
