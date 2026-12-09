@@ -53,11 +53,13 @@ Use the training JSON layout below and the [evaluation manifest format](#evaluat
 
 ## Checkpoints
 
-| VLMark adapter | Optimizer step | Download |
-| --- | ---: | --- |
-| 300W landmark predictor | 39,000 | To be done |
-| COFW landmark predictor | 13,460 | To be done |
-| Facial-state predictor | 300 | To be done |
+[Download the VLMark checkpoints from Google Drive](https://drive.google.com/drive/folders/1yDSR9XcvFwB2sCXxECeBquDSTLVGnkHF?usp=share_link).
+
+| VLMark adapter | Optimizer step |
+| --- | ---: |
+| 300W landmark predictor | 39,000 |
+| COFW landmark predictor | 13,460 |
+| Facial-state predictor | 300 |
 
 ## Training
 
